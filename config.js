@@ -4,5 +4,7 @@
 // Leave them empty to run Watto! with data saved in the browser only.
 window.WATTO_CONFIG = {
   url: 'https://bxuplbpzlradtkcgbeqx.supabase.co',
-  key: 'sb_publishable_nxY-eEk8TKsOic4Gv9hlXg_gpUUGLmp'
+  key: 'sb_publishable_nxY-eEk8TKsOic4Gv9hlXg_gpUUGLmp',
+  // The iCloud link to the Watto Log shortcut (Shortcuts → share → Copy iCloud Link).
+  shortcutUrl: ''
 };

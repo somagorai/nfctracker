@@ -36,6 +36,7 @@ Make one shortcut called **Watto Log** that receives the tag code as its input:
      - Only if you use the legacy `anon` key (it starts with `eyJ`), also add `Authorization`: `Bearer` + the same key. Don't send a `sb_publishable_` key in `Authorization`.
    - Request Body: **JSON**, with one field `p_tag` (Text) set to **Shortcut Input**.
 2. Optional: **Show Notification** with the `name` from the result, so a tap shows "Desk bottle".
+3. **Share it once:** open the shortcut's share menu → **Copy iCloud Link**, and paste the link into `shortcutUrl` in `config.js`. The app then shows an **Add Watto Log shortcut** button in onboarding, in the Connect tag pop-up and in Profile, next to a short safety note and Soma's contact (sgorai@uw.edu).
 
 Then, for each sticker: Shortcuts → **Automation → New → NFC** → scan the sticker → **Run Shortcut: Watto Log**, with that item's tag code (from the Watto! app) as the input → turn on **Run Immediately**.
 
