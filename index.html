@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watto!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday habit app, calm and quiet
+   IDEA an iPhone home screen: two widgets on a water-blue wallpaper, the app behind them
+   PICTURE the home band with the water-drop widget and the vitamin-dots widget drawn large
+   COLOUR white ground, deep ink, water blue leads, tangerine for vitamins
+   TYPE Outfit display + Inter text
+   LAYOUT one phone-width column, centred on wide screens; band on top, cards below, tab bar at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07131d);--ink:light-dark(#0c1f2e,#e6eff6);--mute:light-dark(#566876,#93a6b5);--line:light-dark(#dde6ec,#1d2f3e);--panel:light-dark(#f1f6f9,#0d1d2a);--out:light-dark(#e4ecf2,#03090f);--tile:light-dark(#ffffff,#102333);--wall:light-dark(#1475db,#0b2e50);--wall2:light-dark(#3d95ec,#14406a);--water:light-dark(#1475db,#4ea6ff);--wsoft:light-dark(#d6e9fd,#14324f);--vit:light-dark(#e8551f,#ff8352);--vsoft:light-dark(#ffe4d8,#3d1e12);--err:light-dark(#c02a2a,#ff8080)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--out);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,8vw,36px);font-weight:600}
+h2{font-size:21px;font-weight:600}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--water);outline-offset:2px}
+.pad{padding:22px 18px}
+.sec{padding:22px 18px;border-top:1px solid var(--line)}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.note{background:var(--panel);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.wall{background:var(--wall);color:#fff;position:relative;padding:26px 18px 46px;overflow:hidden}
+.wall::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:var(--wall2);opacity:.5;right:-210px;top:-170px}
+.wall-in{position:relative}
+.date{font-size:14px;opacity:.85}
+.wall h1{color:#fff;margin:2px 0 20px}
+.widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{min-height:178px;border:0;border-radius:24px;background:var(--tile);color:var(--ink);padding:14px;display:flex;flex-direction:column;text-align:left;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.tile:active{transform:scale(.98)}
+.t-h{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.t-h svg{width:16px;height:16px}
+.t-h.w{color:var(--water)}
+.t-h.v{color:var(--vit)}
+.t-mid{flex:1;display:grid;place-items:center;padding:6px 0}
+.t-s{font-family:Outfit,sans-serif;font-size:20px;font-weight:600;line-height:1.1}
+.t-m{font-size:13px;color:var(--mute);white-space:nowrap}
+.drop{height:clamp(54px,18vw,74px)}
+.d-o{fill:none;stroke:var(--water);stroke-width:3}
+.d-f{fill:var(--water)}
+.d-c{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.dots{display:grid;grid-template-columns:repeat(2,auto);gap:8px 14px;justify-content:center}
+.dots.n1{grid-template-columns:auto}
+.dot-w{display:flex;flex-direction:column;align-items:center;gap:3px}
+.dot{width:24px;height:24px;border-radius:50%;border:2.5px solid var(--line)}
+.dot.full{background:var(--vit);border-color:var(--vit)}
+.dot.part{border-color:var(--vit);background:conic-gradient(var(--vit) var(--f),transparent 0)}
+.dot.late{border:2.5px dashed var(--vit)}
+.dl{font-size:11px;color:var(--mute);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-add{flex:1;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:14px}
+.t-add b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--panel);font-size:24px;font-weight:400;color:var(--ink);margin:0 auto 6px}
+.cap{font-size:13px;opacity:.85;margin-top:12px;text-align:center}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:28px;display:block}
+.wave path{fill:var(--bg)}
+.empty{color:var(--mute);font-size:15px;padding:14px 0}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;padding:24px 18px}
+.ring{width:150px;height:150px}
+.rg-bg{fill:none;stroke:var(--wsoft);stroke-width:18}
+.rg-fg{fill:none;stroke:var(--water);stroke-width:18;stroke-linecap:round}
+.big{font-family:Outfit,sans-serif;font-size:clamp(38px,11vw,48px);font-weight:600;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big small{font-size:18px;color:var(--mute);font-weight:500;letter-spacing:0}
+.hero p{margin-top:8px;color:var(--mute);font-size:15px}
+.hero p b{color:var(--ink);font-weight:600}
+.rowh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.items{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:12px 12px 12px 14px;border-radius:16px;background:var(--panel)}
+.item h3{font-size:16px}
+.item p{font-size:14px;color:var(--mute);margin-top:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--water);color:#fff;font-weight:600;font-size:15px;white-space:nowrap}
+.btn.v{background:var(--vit)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--mute)}
+.icon svg{width:20px;height:20px}
+.add{margin-top:12px;width:100%;min-height:48px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font-weight:500}
+.add:disabled{color:var(--mute);cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{min-width:92px;text-align:center;font-weight:600;white-space:nowrap}
+.sb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
+.sb:disabled{opacity:.4;cursor:not-allowed}
+.rec{margin-top:2px}
+.goal-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.unit{display:flex;align-items:center;gap:8px}
+.unit input{width:110px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+input:focus,select:focus{border-color:var(--water)}
+.seg{display:inline-flex;background:var(--panel);border-radius:12px;padding:3px}
+.seg button{min-height:38px;min-width:58px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:500;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 20px}
+.stat{background:var(--panel);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:Outfit,sans-serif;font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.chart-t{font-size:15px;font-weight:600;margin:20px 0 4px}
+.bars{position:relative;display:flex;align-items:flex-end;height:150px;margin-top:26px}
+.col{flex:1;height:100%;display:flex;align-items:flex-end;padding:0 var(--g,4px)}
+.bar{width:100%;background:var(--wsoft);border-radius:6px 6px 2px 2px;position:relative;min-height:2px}
+.bar.hit{background:var(--water)}
+.bar b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:500;color:var(--mute);padding-bottom:3px;white-space:nowrap}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.4;pointer-events:none}
+.goal span{position:absolute;right:0;top:-20px;font-size:12px;background:var(--bg);padding:0 4px}
+.xl{display:flex;margin-top:6px}
+.xl span{flex:1;text-align:center;font-size:12px;color:var(--mute);white-space:nowrap}
+.xl span.now{color:var(--ink);font-weight:600}
+.hours{display:flex;align-items:flex-end;height:80px;gap:2px;margin-top:10px}
+.hours div{flex:1;background:var(--water);border-radius:3px 3px 1px 1px;min-height:2px;opacity:.85}
+.hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px;color:var(--mute);margin-top:6px}
+.find{font-size:15px;margin-top:10px}
+.vcard{padding:14px;border-radius:16px;background:var(--panel)}
+.vcard+.vcard{margin-top:10px}
+.vtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.vcard p{font-size:14px;color:var(--mute);margin-top:2px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:999px;background:var(--bg);white-space:nowrap}
+.st i{width:9px;height:9px;border-radius:50%;flex:none}
+.st.on i{background:var(--vit)}
+.st.off i{background:transparent;border:2px solid var(--vit)}
+.st.miss i{background:var(--mute)}
+.st.due i{border:2px dashed var(--mute)}
+.st.extra i{background:var(--ink)}
+.strip-row{display:grid;grid-template-columns:96px minmax(0,1fr) 46px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.strip-row b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.strip{display:flex;gap:2px}
+.cell{flex:1;height:22px;border-radius:3px;background:var(--panel);position:relative}
+.cell.on{background:var(--vit)}
+.cell.off{background:repeating-linear-gradient(135deg,var(--vit) 0 2px,var(--vsoft) 2px 5px)}
+.cell.miss{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.cell.due{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mute);opacity:.6}
+.cell.none{opacity:.25}
+.cell.x::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .cell{flex:none;width:14px;height:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;height:230px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tc-grid{stroke:var(--line);stroke-width:1}
+.tc-band{fill:var(--vsoft)}
+.tc-tgt{stroke:var(--vit);stroke-width:1.5;stroke-dasharray:4 4}
+.tc-on{fill:var(--vit)}
+.tc-off{fill:var(--bg);stroke:var(--vit);stroke-width:2}
+.tc-extra{fill:var(--ink)}
+.tc-miss{stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.tc-lab{fill:var(--mute);font-size:12px;font-family:Inter,sans-serif}
+.meter{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.meter i{height:12px;border-radius:6px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line)}
+.meter i.w{background:var(--water);box-shadow:none}
+.meter i.v{background:var(--vit);box-shadow:none}
+.mlab{display:grid;grid-template-columns:2fr 4fr;gap:6px;font-size:13px;color:var(--mute)}
+.tags{list-style:none;margin:14px 0 0;padding:0}
+.tags li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tags i{width:10px;height:10px;border-radius:50%;background:var(--water)}
+.tags i.v{background:var(--vit)}
+.tags code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.steps{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;font-size:15px}
+.steps b{font-weight:600}
+.substeps{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;color:var(--mute)}
+.substeps b{color:var(--ink)}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label,.flabel{font-size:14px;font-weight:500}
+.drow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.danger{color:var(--err)!important;border-color:color-mix(in srgb,var(--err) 40%,transparent)!important}
+dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(3,12,20,.5)}
+dialog form{padding:20px 18px 18px}
+.ferr{color:var(--err);font-size:13px;min-height:0}
+.ferr:empty{display:none}
+.code{font-size:14px;color:var(--mute);margin-top:14px}
+.code b{color:var(--ink);font-weight:600}
+.frow{display:flex;gap:8px;margin-top:20px;align-items:center;flex-wrap:wrap}
+.frow .spacer{flex:1}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabbar button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;min-height:54px;font-size:12px;font-weight:500;color:var(--mute);border-radius:12px}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-current=page]{color:var(--water)}
+.tabbar button[data-tab=vitamins][aria-current=page]{color:var(--vit)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);width:min(440px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:6}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{flex:1}
+.toast button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg);font-weight:600}
+.toast button:empty{display:none}
+body.onb .tabbar{display:none}
+body.onb .app{padding-bottom:0}
+.ob{min-height:100svh;display:flex;flex-direction:column}
+.ob-hero{background:var(--wall);padding:28px 18px 18px;display:grid;place-items:center}
+.ob-hero svg{width:100%;max-width:320px;height:auto}
+.ob-body{padding:24px 18px 8px;flex:1}
+.ob-body h1{margin-bottom:10px}
+.lead{font-size:17px;color:var(--mute);margin-bottom:6px}
+.ob-dots{display:flex;gap:6px;margin-bottom:22px}
+.ob-dots i{width:28px;height:5px;border-radius:3px;background:var(--line)}
+.ob-dots i.on{background:var(--water)}
+.ob-foot{display:flex;gap:10px;align-items:flex-start;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line)}
+.ob-go{flex:1;display:grid;gap:6px}
+.btn.wide{width:100%;min-height:50px;font-size:16px}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.linkb{border:0;background:transparent;color:var(--water);font-weight:500;min-height:44px;font-size:15px}
+.conn{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.conn li{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 10px 10px 14px;border-radius:14px;background:var(--panel)}
+.conn i{width:10px;height:10px;border-radius:50%;background:var(--water)}
+.conn i.v{background:var(--vit)}
+.conn b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conn code{font-size:13px;color:var(--mute)}
+.tog{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
+.tog[aria-pressed=true]{border:1.5px solid transparent;background:var(--wsoft);color:var(--ink)}
+.tog svg,.okp svg{width:16px;height:16px}
+.okp{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 6px;border:0;background:transparent;font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+.vfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:14px}
+.day{border:0;background:transparent;display:grid;justify-items:center;gap:4px;padding:8px 0 6px;border-radius:14px;font-size:12px;color:var(--mute)}
+.day[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600}
+.rings{display:block}
+.rw-bg{fill:none;stroke:var(--wsoft)}
+.rw{fill:none;stroke:var(--water);stroke-linecap:round}
+.rv-bg{fill:none;stroke:var(--vsoft)}
+.rv{fill:none;stroke:var(--vit)}
+.rv.off{stroke:color-mix(in srgb,var(--vit) 45%,var(--vsoft))}
+.dsel{display:grid;grid-template-columns:132px minmax(0,1fr);gap:18px;align-items:center;margin-top:12px;padding:16px;border-radius:18px;background:var(--panel)}
+.dsel svg{width:100%;height:auto}
+.dh{font-weight:600;font-size:15px;margin-bottom:6px}
+.dv{font-size:15px;color:var(--mute);margin-top:6px;white-space:nowrap}
+.dv b{font-family:Outfit,sans-serif;font-size:28px;font-weight:600;line-height:1}
+.dv.w b{color:var(--water)}
+.dv.v b{color:var(--vit)}
+.dsel .sub{margin-top:0}
+.dlist{list-style:none;margin:10px 0 0;padding:0}
+.dlist li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dlist li span:last-child{color:var(--mute);font-size:14px;white-space:nowrap}
+.dlist i{width:10px;height:10px;border-radius:50%;background:var(--vit)}
+.dlist i.off{background:transparent;border:2px solid var(--vit)}
+.dlist i.miss{background:var(--mute)}
+.dlist i.due{background:transparent;border:2px dashed var(--mute)}
+.lg{width:12px;height:12px;border-radius:50%;border:3px solid var(--water)}
+.lg.v{border-color:var(--vit)}
+.proto{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+.proto summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:14px}
+@media (max-width:380px){.dsel{grid-template-columns:104px minmax(0,1fr);gap:12px}.conn li{grid-template-columns:10px minmax(0,1fr) auto}.conn .btn.sm{display:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.tile:active{transform:none}}
+@media (max-width:380px){.hero{grid-template-columns:120px minmax(0,1fr)}.ring{width:120px;height:120px}.strip-row{grid-template-columns:76px minmax(0,1fr) 42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<main id="view"></main>
+</div>
+<nav class="tabbar" aria-label="Sections">
+<button data-act="go" data-tab="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+<button data-act="go" data-tab="water"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></svg>Water</button>
+<button data-act="go" data-tab="vitamins"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></svg>Vitamins</button>
+<button data-act="go" data-tab="profile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-3.8 3.4-6 7.5-6s7.5 2.2 7.5 6"/></svg>Profile</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button" data-act="undo"></button></div>
+<dialog id="dlg"></dialog>
+<script>
+{
+const KEY='watto.v2';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mins=d=>d.getHours()*60+d.getMinutes();
+const hm=s=>{const p=String(s).split(':');return (+p[0])*60+(+p[1]||0)};
+const ft=m=>{m=Math.round(m);let h=Math.floor(m/60)%24;const mm=m%60,ap=h<12?'am':'pm';h=h%12||12;return mm?h+':'+pad(mm)+' '+ap:h+' '+ap};
+const fl=ml=>(ml/1000).toLocaleString(undefined,{maximumFractionDigits:1});
+const GL=250;
+const gl=ml=>{const h=Math.round(ml/GL*2)/2,w=Math.floor(h);return (w?String(w):h?'':'0')+(h%1?'½':'')};
+const gw=ml=>Math.round(ml/GL*2)/2===1||Math.round(ml/GL*2)/2===.5?'glass':'glasses';
+const SIZES=[[200,'Not sure','about a glass'],[125,'Half a glass','half a glass'],[250,'A glass','a glass'],[1000,'A big bottle','a big bottle']];
+const sizeText=ml=>{const z=SIZES.find(x=>x[0]===ml);return z?z[2]:'about '+gl(ml)+' '+gw(ml)};
+const goalCtl=()=>`<div class="goal-row"><span class="flabel" id="gl-lab">Daily goal</span><div class="stepper" role="group" aria-labelledby="gl-lab"><button class="sb" data-act="goal" data-d="-1" aria-label="One glass less" ${S.water.goal<=1000?'disabled':''}>−</button><b>${gl(S.water.goal)} glasses</b><button class="sb" data-act="goal" data-d="1" aria-label="One glass more" ${S.water.goal>=4000?'disabled':''}>+</button></div></div><p class="sub rec">Recommended: 8 glasses (~2,000 ml)</p>`;
+const ALPH='abcdefghjkmnpqrstuvwxyz23456789';
+const mkCode=p=>p+'-'+Array.from({length:6},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const days=n=>{const t=new Date();t.setHours(12,0,0,0);return Array.from({length:n},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()-(n-1-i));return d})};
+const byAt=(a,b)=>a.at<b.at?-1:a.at>b.at?1:0;
+const DROP='M30 5C30 5 7 33 7 51a23 23 0 0 0 46 0C53 33 30 5 30 5Z';
+const ico={edit:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',drop:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></svg>',pill:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/></svg>'};
+const blank=()=>({v:1,profile:{name:'',key:mkCode('w'),onboarded:false},water:{goal:2000,bottles:[],logs:[]},vits:{items:[],logs:[]}});
+
+function makeSample(){
+  const s=blank();s.profile.onboarded=true;
+  let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const g=()=>(r()+r()+r()-1.5)*2;
+  const c=new Date();c.setDate(c.getDate()-40);const created=c.toISOString();
+  s.water.bottles=[{id:'b1',name:'Desk bottle',ml:125,tag:mkCode('b'),created,connected:true},{id:'b2',name:'Gym bottle',ml:250,tag:mkCode('b'),created,connected:true}];
+  s.vits.items=[
+    {id:'v1',name:'Vitamin D3',amt:1000,unit:'IU',times:['09:00'],win:60,tag:mkCode('v'),created,connected:true},
+    {id:'v2',name:'Omega-3',amt:1,unit:'capsule',times:['13:00'],win:60,tag:mkCode('v'),created,connected:true},
+    {id:'v3',name:'Magnesium',amt:200,unit:'mg',times:['21:30'],win:60,tag:mkCode('v'),created,connected:true}];
+  const pr={v1:{on:.84,off:.09,sd:22,by:150,ex:0},v2:{on:.66,off:.17,sd:26,by:125,ex:0},v3:{on:.8,off:.12,sd:20,by:-110,ex:.07}};
+  const nowM=mins(new Date());
+  const at=(d,m)=>{const x=new Date(d);x.setHours(0,0,0,0);x.setMinutes(Math.round(m));return x.toISOString()};
+  for(let i=34;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ok=m=>i>0||m<nowM;
+    let n=10+Math.floor(r()*7);if(r()<.18)n-=5;
+    for(let k=0;k<n;k++){let m=450+r()*900;if(m>840&&m<1020&&r()<.65)m=450+r()*390;if(ok(m))s.water.logs.push({id:'w'+i+'-'+k,bid:'b1',ml:125,at:at(d,m),src:r()<.85?'nfc':'app'})}
+    if([1,3,5].includes(d.getDay()))for(let k=0;k<2;k++){const m=1080+k*35+r()*20;if(ok(m))s.water.logs.push({id:'g'+i+'-'+k,bid:'b2',ml:250,at:at(d,m),src:'nfc'})}
+    for(const v of s.vits.items){
+      const p=pr[v.id],t=hm(v.times[0]),x=r();let m=null;
+      if(x<p.on)m=t+g()*p.sd;else if(x<p.on+p.off)m=t+p.by+g()*20;
+      if(m===null)continue;
+      m=Math.max(0,Math.min(1439,m));
+      if(ok(m))s.vits.logs.push({id:'l'+v.id+'-'+i,vid:v.id,at:at(d,m),src:'nfc'});
+      if(r()<p.ex){const m2=m+25+r()*30;if(m2<1440&&ok(m2))s.vits.logs.push({id:'x'+v.id+'-'+i,vid:v.id,at:at(d,m2),src:'nfc'})}
+    }
+  }
+  s.water.logs.sort(byAt);s.vits.logs.sort(byAt);
+  return s;
+}
+
+let S=null;
+try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){S=null}
+if(!S||!S.water||!S.vits||!S.profile)S=blank();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let toastT=null,undoFn=null;
+function toast(msg,undo){const t=$('#toast');t.querySelector('span').textContent=msg;t.querySelector('button').textContent=undo?'Undo':'';undoFn=undo||null;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('show');undoFn=null},4500)}
+function copy(text,msg){try{navigator.clipboard.writeText(text).then(()=>toast(msg||'Copied'),()=>toast('Copying is blocked here'))}catch(e){toast('Copying is blocked here')}}
+
+/* ---------- Water module ---------- */
+const Water={
+  list:()=>S.water.bottles.filter(b=>!b.deleted),
+  find:i=>S.water.bottles.find(b=>b.id===i),
+  byDay(){const m=new Map();for(const l of S.water.logs){const k=dk(new Date(l.at));if(!m.has(k))m.set(k,[]);m.get(k).push(l)}return m},
+  todayLogs(){const k=dk(new Date());return S.water.logs.filter(l=>dk(new Date(l.at))===k)},
+  today(){const ls=Water.todayLogs(),ml=ls.reduce((a,l)=>a+l.ml,0),goal=S.water.goal;return{ml,taps:ls.length,goal,done:ml>=goal,p:Math.min(1,ml/goal)}},
+  log(bid,src){const b=Water.find(bid);if(!b)return;const l={id:uid('w'),bid,ml:b.ml,at:new Date().toISOString(),src};S.water.logs.push(l);save();render();toast('+ '+sizeText(b.ml)+' · '+b.name,()=>{S.water.logs=S.water.logs.filter(x=>x.id!==l.id);save();render()})},
+  widget(){
+    if(!Water.list().length)return emptyTile('Water','Add a bottle','water',ico.drop,'w');
+    const t=Water.today(),y=(74-69*t.p).toFixed(1);
+    return `<button class="tile" data-act="go" data-tab="water" aria-label="Water widget: ${t.done?'done':'not done yet'} today"><span class="t-h w">${ico.drop}Water</span><span class="t-mid"><svg class="drop" viewBox="0 0 60 80" aria-hidden="true"><defs><clipPath id="dropclip"><rect x="0" y="${y}" width="60" height="80"/></clipPath></defs><path class="d-f" d="${DROP}" clip-path="url(#dropclip)"/><path class="d-o" d="${DROP}"/>${t.done?'<path class="d-c" d="M19 50l7.5 7.5 14-15"/>':''}</svg></span><span class="t-s">${t.done?'Done':'Not yet'}</span><span class="t-m">${gl(t.ml)} of ${gl(t.goal)} glasses</span></button>`;
+  },
+  streak(by){let s=0;const d=new Date();d.setHours(12,0,0,0);const tot=k=>(by.get(k)||[]).reduce((a,l)=>a+l.ml,0);if(tot(dk(d))<S.water.goal)d.setDate(d.getDate()-1);for(let i=0;i<400;i++){if(tot(dk(d))>=S.water.goal){s++;d.setDate(d.getDate()-1)}else break}return s},
+  tab(){
+    const t=Water.today(),bs=Water.list(),per=(bs[0]&&bs[0].ml)||125,left=Math.max(0,t.goal-t.ml),C=2*Math.PI*80;
+    const ring=`<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="rg-bg" cx="100" cy="100" r="80"/>${t.ml>0?`<circle class="rg-fg" cx="100" cy="100" r="80" stroke-dasharray="${(C*t.p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)"/>`:''}</svg>`;
+    const items=bs.map(b=>`<li class="item"><div><h3>${esc(b.name)}</h3><p>Each tap: ${sizeText(b.ml)}</p></div>${tagState('bottle',b)}<button class="icon" data-act="edit-bottle" data-id="${esc(b.id)}" aria-label="Edit ${esc(b.name)}">${ico.edit}</button></li>`).join('');
+    return `<section class="pad" style="padding-bottom:0"><h1>Water</h1></section><section class="hero" style="padding-top:14px">${ring}<div><div class="big">${gl(t.ml)}<small> / ${gl(t.goal)} glasses</small></div><p>${t.done?'<b>Goal reached.</b> Nice work.':bs.length?`<b>${gl(left)} more ${gw(left)}</b> to go`:'Add a bottle to start'}</p><p>${t.taps} tap${t.taps===1?'':'s'} today</p></div></section>
+    <section class="sec"><div class="rowh"><h2>Bottles</h2><span class="sub">${bs.length} of 2</span></div>
+    ${bs.length?`<ul class="items">${items}</ul>`:'<p class="empty">No bottles yet. Add the bottle your NFC sticker goes on.</p>'}
+    <button class="add" data-act="add-bottle" ${bs.length>=2?'disabled':''}>${bs.length>=2?'2 of 2 bottles used. Delete one to add another':'+ Add a bottle'}</button>
+    ${goalCtl()}</section>
+    ${Water.trends()}`;
+  },
+  trends(){
+    const n=wRange,ds=days(n),by=Water.byDay(),g=S.water.goal,tk=dk(new Date());
+    const tot=ds.map(d=>(by.get(dk(d))||[]).reduce((a,l)=>a+l.ml,0));
+    const max=Math.max(g*1.15,...tot),hit=tot.filter(x=>x>=g).length;
+    const full=tot.slice(0,-1).filter((x,i)=>dk(ds[i])>=firstDay()),avg=full.length?full.reduce((a,b)=>a+b,0)/full.length:0;
+    const firsts=[],hours=Array(24).fill(0);
+    ds.forEach(d=>{const ls=(by.get(dk(d))||[]).slice().sort(byAt);if(ls.length)firsts.push(mins(new Date(ls[0].at)));ls.forEach(l=>hours[new Date(l.at).getHours()]+=l.ml)});
+    firsts.sort((a,b)=>a-b);const med=firsts.length?firsts[Math.floor(firsts.length/2)]:null;
+    const w3=i=>hours[i]+hours[i+1]+hours[i+2];let pk=6;for(let i=6;i<=21;i++)if(w3(i)>w3(pk))pk=i;let qt=9;for(let i=9;i<=18;i++)if(w3(i)<w3(qt))qt=i;
+    const hmax=Math.max(1,...hours);
+    const cols=tot.map((x,i)=>`<div class="col"><div class="bar ${x>=g?'hit':''}" style="height:${(x/max*100).toFixed(1)}%">${n<=7?`<b>${gl(x)}</b>`:''}</div></div>`).join('');
+    const xl=ds.map((d,i)=>{const k=dk(d);const lab=n<=7?d.toLocaleDateString(undefined,{weekday:'short'}):(i%5===4||k===tk?String(d.getDate()):'');return `<span class="${k===tk?'now':''}">${k===tk?'Today':lab}</span>`}).join('');
+    const hl=hours.some(h=>h>0);
+    return `<section class="sec"><div class="rowh"><h2>Goal hit on ${hit} of ${n} days</h2><div class="seg" role="group" aria-label="Range">${[7,30].map(k=>`<button data-act="w-range" data-n="${k}" aria-pressed="${n===k}">${k} days</button>`).join('')}</div></div>
+    <div class="stats"><div class="stat"><b>${gl(avg)} ${gw(avg)}</b><span>Average per full day</span></div><div class="stat"><b>${Water.streak(by)} day${Water.streak(by)===1?'':'s'}</b><span>Current goal streak</span></div><div class="stat"><b>${med===null?'None':ft(med)}</b><span>Usual first drink</span></div><div class="stat"><b>${hit}/${n}</b><span>Days at goal</span></div></div>
+    <p class="chart-t">Daily total</p>
+    <div class="bars" style="--g:${n<=7?'6px':'1.5px'}">${cols}<div class="goal" style="bottom:${(g/max*100).toFixed(1)}%"><span>Goal ${gl(g)} glasses</span></div></div><div class="xl">${xl}</div>
+    <p class="chart-t">When you drink</p>
+    <div class="hours" aria-label="Water by hour of day">${hours.map(h=>`<div style="height:${(h/hmax*100).toFixed(1)}%"></div>`).join('')}</div>
+    <div class="hl"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>
+    ${hl?`<p class="find">Most of your water comes between <b>${ft(pk*60)} and ${ft(pk*60+180)}</b>. Your quietest stretch is <b>${ft(qt*60)} to ${ft(qt*60+180)}</b>.</p>`:''}</section>`;
+  }
+};
+
+/* ---------- Vitamins module ---------- */
+const UNITS=['mg','mcg','IU','tablet','capsule','gummy','drops','ml'];
+const COUNTABLE=['tablet','capsule','gummy'];
+const dose=v=>v.amt.toLocaleString()+' '+(COUNTABLE.includes(v.unit)&&v.amt!==1?v.unit+'s':v.unit);
+const Vits={
+  list:()=>S.vits.items.filter(v=>!v.deleted),
+  find:i=>S.vits.items.find(v=>v.id===i),
+  index(){const m=new Map();for(const l of S.vits.logs){if(!m.has(l.vid))m.set(l.vid,new Map());const d=m.get(l.vid),k=dk(new Date(l.at));if(!d.has(k))d.set(k,[]);d.get(k).push(l)}return m},
+  slots(v,key,idx){
+    const ls=(((idx.get(v.id))||new Map()).get(key)||[]).slice().sort(byAt);
+    const now=new Date(),isT=key===dk(now),nm=mins(now);
+    const sl=v.times.map(hm).sort((a,b)=>a-b).map(t=>({t,log:null,m:0,st:''})),ex=[];
+    for(const l of ls){const m=mins(new Date(l.at));let b=null;for(const s of sl){if(!s.log&&(!b||Math.abs(m-s.t)<Math.abs(m-b.t)))b=s}if(b){b.log=l;b.m=m}else ex.push(l)}
+    for(const s of sl)s.st=s.log?(Math.abs(s.m-s.t)<=v.win?'on':'off'):(isT&&nm<=s.t+v.win?'due':'miss');
+    return{slots:sl,extras:ex};
+  },
+  day(v,key,idx){if(key<dk(new Date(v.created)))return{st:'none',x:false};const r=Vits.slots(v,key,idx),has=s=>r.slots.some(z=>z.st===s);return{st:has('miss')?'miss':has('due')?'due':has('off')?'off':'on',x:r.extras.length>0,r}},
+  todayLogs(){const k=dk(new Date());return S.vits.logs.filter(l=>dk(new Date(l.at))===k)},
+  log(vid,src){
+    const v=Vits.find(vid);if(!v)return;
+    const l={id:uid('l'),vid,at:new Date().toISOString(),src};S.vits.logs.push(l);save();
+    const r=Vits.slots(v,dk(new Date()),Vits.index()),isX=r.extras.some(x=>x.id===l.id);
+    const prev=r.slots.filter(s=>s.log).map(s=>ft(s.m));
+    render();
+    toast(isX?`${v.name} already taken at ${prev.join(', ')}. Logged as extra.`:`${v.name} taken`,()=>{S.vits.logs=S.vits.logs.filter(x=>x.id!==l.id);save();render()});
+  },
+  widget(){
+    const vs=Vits.list();if(!vs.length)return emptyTile('Vitamins','Add a vitamin','vitamins',ico.pill,'v');
+    const idx=Vits.index(),k=dk(new Date());
+    const st=vs.map(v=>{const r=Vits.slots(v,k,idx),n=r.slots.length,f=r.slots.filter(s=>s.log).length;return{v,n,f,miss:r.slots.some(s=>s.st==='miss')}});
+    const done=st.filter(s=>s.f>=s.n).length;
+    const dots=st.map(s=>{const c=s.f>=s.n?'full':s.f>0?'part':s.miss?'late':'';return `<span class="dot-w"><span class="dot ${c}" style="--f:${Math.round(s.f/s.n*100)}%"></span><span class="dl">${esc(s.v.name)}</span></span>`}).join('');
+    return `<button class="tile" data-act="go" data-tab="vitamins" aria-label="Vitamins widget: ${done} of ${vs.length} done today"><span class="t-h v">${ico.pill}Vitamins</span><span class="t-mid"><span class="dots ${vs.length===1?'n1':''}">${dots}</span></span><span class="t-s">${done===vs.length?'All done':done+' of '+vs.length}</span><span class="t-m">${done===vs.length?'Taken today':'taken today'}</span></button>`;
+  },
+  tab(){
+    const vs=Vits.list(),idx=Vits.index(),k=dk(new Date());
+    const lab={on:'on time',off:'off time'};
+    const cards=vs.map(v=>{const r=Vits.slots(v,k,idx);
+      const chips=r.slots.map(s=>s.log?`<span class="st ${s.st}"><i></i>Taken ${ft(s.m)} · ${lab[s.st]}</span>`:s.st==='due'?`<span class="st due"><i></i>Due ${ft(s.t)}</span>`:`<span class="st miss"><i></i>Missed ${ft(s.t)}</span>`).join('')+(r.extras.length?`<span class="st extra"><i></i>${r.extras.length} extra</span>`:'');
+      return `<article class="vcard"><div class="vtop"><div><h3>${esc(v.name)}</h3><p>${esc(dose(v))} · ${v.times.map(t=>ft(hm(t))).join(' & ')} ±${v.win} min</p></div><button class="icon" data-act="edit-vit" data-id="${esc(v.id)}" aria-label="Edit ${esc(v.name)}">${ico.edit}</button></div><div class="slots">${chips}</div><div class="vfoot"><span class="sub">Tag</span>${tagState('vit',v)}</div></article>`}).join('');
+    return `<section class="pad"><div class="rowh"><h1>Vitamins</h1><span class="sub">${vs.length} of 4</span></div><p class="sub">Today, ${esc(new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))}</p></section>
+    <section style="padding:0 18px 22px">${vs.length?cards:'<p class="empty">No vitamins yet. Add one to start tracking time and dose.</p>'}
+    <button class="add" data-act="add-vit" ${vs.length>=4?'disabled':''}>${vs.length>=4?'4 of 4 vitamins used. Delete one to add another':'+ Add a vitamin'}</button></section>
+    ${vs.length?Vits.trends(vs,idx):''}`;
+  },
+  trends(vs,idx){
+    const n=vRange,ds=days(n);let on=0,tot=0,miss=0,ex=0;
+    const rows=vs.map(v=>{let o=0,t=0;const cells=ds.map(d=>{const r=Vits.day(v,dk(d),idx);if(r.r){r.r.slots.forEach(s=>{if(s.st==='due')return;t++;if(s.st==='on')o++;if(s.st==='miss')miss++});ex+=r.r.extras.length}return `<span class="cell ${r.st}${r.x?' x':''}" title="${esc(d.toLocaleDateString())}: ${r.st}"></span>`}).join('');on+=o;tot+=t;return `<div class="strip-row"><b>${esc(v.name)}</b><div class="strip">${cells}</div><em>${t?Math.round(o/t*100)+'%':'–'}</em></div>`}).join('');
+    if(!vs.some(v=>v.id===vSel))vSel=vs[0].id;
+    return `<section class="sec"><div class="rowh"><h2>${tot?`On time for ${Math.round(on/tot*100)}% of doses`:'No doses scored yet'}</h2><div class="seg" role="group" aria-label="Range">${[7,30].map(k=>`<button data-act="v-range" data-n="${k}" aria-pressed="${n===k}">${k} days</button>`).join('')}</div></div>
+    <div class="stats"><div class="stat"><b>${on}/${tot}</b><span>Doses on time</span></div><div class="stat"><b>${miss}</b><span>Missed doses</span></div><div class="stat"><b>${tot-on-miss}</b><span>Off-time doses</span></div><div class="stat"><b>${ex}</b><span>Extra doses</span></div></div>
+    <p class="chart-t">Each day, per vitamin</p>${rows}
+    <div class="legend"><span><i class="cell on"></i>On time</span><span><i class="cell off"></i>Off time</span><span><i class="cell miss"></i>Missed</span><span><i class="cell x"></i>Extra dose</span></div>
+    <p class="chart-t" style="margin-top:26px">Time taken vs. your window</p>
+    <div class="chips">${vs.map(v=>`<button class="chip" data-act="v-pick" data-id="${esc(v.id)}" aria-pressed="${v.id===vSel}">${esc(v.name)}</button>`).join('')}</div>
+    <div class="fig" id="vchart"><svg role="img" aria-label="Dot chart of the time each dose was taken against the target window"></svg></div></section>`;
+  },
+  chart(){
+    const svg=document.querySelector('#vchart svg');if(!svg)return;
+    const v=Vits.find(vSel);if(!v)return;
+    const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+    const ds=days(vRange),idx=Vits.index(),ml=W<420?52:62,mr=10,mt=10,mb=26;
+    const ts=v.times.map(hm);let lo=Math.min(...ts)-v.win-90,hi=Math.max(...ts)+v.win+90;const pts=[];
+    ds.forEach((d,i)=>{const r=Vits.day(v,dk(d),idx);if(!r.r)return;r.r.slots.forEach(s=>{if(s.log)pts.push({i,m:s.m,c:s.st});else if(s.st==='miss')pts.push({i,m:s.t,c:'miss'})});r.r.extras.forEach(x=>pts.push({i,m:mins(new Date(x.at)),c:'extra'}))});
+    pts.forEach(p=>{lo=Math.min(lo,p.m-20);hi=Math.max(hi,p.m+20)});
+    lo=Math.max(0,Math.floor(lo/60)*60);hi=Math.min(1440,Math.ceil(hi/60)*60);
+    const cw=(W-ml-mr)/ds.length,x=i=>ml+(i+.5)*cw,y=m=>mt+(m-lo)/(hi-lo)*(H-mt-mb);
+    const span=(hi-lo)/60,step=(span>10?3:span>5?2:1)*60*(W<420&&span>5?2:1);
+    let o='';
+    for(let m=lo;m<=hi;m+=step)o+=`<line class="tc-grid" x1="${ml}" x2="${W-mr}" y1="${y(m)}" y2="${y(m)}"/><text class="tc-lab" x="${ml-8}" y="${y(m)+4}" text-anchor="end">${ft(m)}</text>`;
+    ts.forEach(t=>{o+=`<rect class="tc-band" x="${ml}" width="${W-ml-mr}" y="${y(Math.max(lo,t-v.win))}" height="${y(Math.min(hi,t+v.win))-y(Math.max(lo,t-v.win))}"/><line class="tc-tgt" x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}"/>`});
+    const rad=Math.max(3,Math.min(6,cw*.32));
+    pts.forEach(p=>{if(p.c==='miss')o+=`<line class="tc-miss" x1="${x(p.i)-rad}" x2="${x(p.i)+rad}" y1="${y(p.m)}" y2="${y(p.m)}"/>`;else o+=`<circle class="tc-${p.c}" cx="${x(p.i)}" cy="${y(p.m)}" r="${p.c==='off'?rad-1:rad}"/>`});
+    o+=`<text class="tc-lab" x="${x(0)}" y="${H-6}" text-anchor="start">${esc(ds[0].toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</text><text class="tc-lab" x="${W-mr}" y="${H-6}" text-anchor="end">Today</text>`;
+    svg.innerHTML=o;
+  }
+};
+
+/* ---------- Shell: home, week rings, onboarding, profile, dialogs ---------- */
+let tab='home',wRange=7,vRange=30,vSel=null,dl=null,chartRO=null,daySel=null,obStep=0;
+const TABS=['home','water','vitamins','profile'];
+const firstDay=()=>{const all=[...S.water.bottles,...S.vits.items].map(x=>x.created).filter(Boolean).sort();return all.length?dk(new Date(all[0])):dk(new Date())};
+function emptyTile(title,label,t,icon,c){return `<button class="tile" data-act="go" data-tab="${t}"><span class="t-h ${c}">${icon}${title}</span><span class="t-add"><span><b>+</b>${label}</span></span></button>`}
+const CHECK='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function tagState(k,it){return it.connected?`<button class="okp" data-act="connect" data-k="${k}" data-id="${esc(it.id)}" aria-label="Tag connected for ${esc(it.name)}">${CHECK}Connected</button>`:`<button class="btn ghost sm" data-act="connect" data-k="${k}" data-id="${esc(it.id)}">Connect tag</button>`}
+const findItem=(k,id)=>k==='bottle'?Water.find(id):Vits.find(id);
+
+function rings(x,size,big,hw,hv){
+  const sw=big?13:5,c=size/2,ro=(size-sw)/2-1,ri=hw?ro-sw-(big?4:2):ro,gap=big?4:2.2;
+  const arc=(cls,r,len,C,rot)=>`<circle class="${cls}" cx="${c}" cy="${c}" r="${r.toFixed(2)}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" transform="rotate(${rot.toFixed(2)} ${c} ${c})"/>`;
+  let o=`<svg class="rings" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">`;
+  if(hw){const C=2*Math.PI*ro;o+=`<circle class="rw-bg" cx="${c}" cy="${c}" r="${ro.toFixed(2)}" stroke-width="${sw}"/>`;if(x.p>0)o+=arc('rw',ro,C*x.p,C,-90)}
+  if(hv&&x.segs.length){const C=2*Math.PI*ri,n=x.segs.length,ga=n>1?gap:0,len=C/n-ga;x.segs.forEach((z,i)=>{const cls=z.s.log?(z.s.st==='on'?'rv':'rv off'):'rv-bg';o+=arc(cls,ri,len,C,-90+i*360/n+(ga/2)/C*360)})}
+  return o+'</svg>';
+}
+
+function Week(){
+  const bs=Water.list(),vs=Vits.list();
+  if(!bs.length&&!vs.length)return `<section class="pad"><h2>This week</h2><p class="empty">Add a bottle or a vitamin and your week shows up here.</p><button class="btn" data-act="ob-again">Set up Watto!</button></section>`;
+  const ds=days(7),by=Water.byDay(),idx=Vits.index(),g=S.water.goal,tk=dk(new Date()),hw=bs.length>0,hv=vs.length>0;
+  const info=ds.map(d=>{const k=dk(d),ls=by.get(k)||[],ml=ls.reduce((a,l)=>a+l.ml,0),segs=[];vs.forEach(v=>{const r=Vits.day(v,k,idx);if(r.r)r.r.slots.forEach(s=>segs.push({v,s}))});return{d,k,ml,taps:ls.length,p:Math.min(1,ml/g),segs}});
+  if(!info.some(x=>x.k===daySel))daySel=tk;
+  const sel=info.find(x=>x.k===daySel),segAll=info.flatMap(x=>x.segs);
+  const hit=info.filter(x=>x.ml>=g).length,taken=segAll.filter(z=>z.s.log).length,total=segAll.filter(z=>z.s.st!=='due').length;
+  const row=info.map(x=>`<button class="day" data-act="day" data-k="${x.k}" aria-pressed="${x.k===daySel}" aria-label="${esc(x.d.toLocaleDateString(undefined,{weekday:'long'}))}">${rings(x,40,false,hw,hv)}<span>${x.k===tk?'Today':esc(x.d.toLocaleDateString(undefined,{weekday:'narrow'}))}</span></button>`).join('');
+  const st=z=>z.s.log?ft(z.s.m)+' · '+(z.s.st==='on'?'on time':'off time'):z.s.st==='due'?'due '+ft(z.s.t):'missed';
+  const list=sel.segs.map(z=>`<li><i class="${z.s.log?z.s.st:z.s.st}"></i><span>${esc(z.v.name)}</span><span>${st(z)}</span></li>`).join('');
+  const sum=[hw?`Water goal hit on ${hit} of 7 days`:'',hv?`${taken} of ${total} doses taken`:''].filter(Boolean).join('. ');
+  return `<section class="pad"><h2>This week</h2><p class="sub">${sum}.</p>
+  <div class="week">${row}</div>
+  <div class="dsel">${rings(sel,132,true,hw,hv)}<div><p class="dh">${sel.k===tk?'Today':esc(sel.d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))}</p>
+  ${hw?`<p class="dv w"><b>${gl(sel.ml)}</b> / ${gl(g)} glasses</p><p class="sub">${sel.taps} tap${sel.taps===1?'':'s'} of water</p>`:''}
+  ${hv?`<p class="dv v"><b>${sel.segs.filter(z=>z.s.log).length}</b> / ${sel.segs.length}</p><p class="sub">vitamin doses</p>`:''}</div></div>
+  ${list?`<ul class="dlist">${list}</ul>`:''}
+  </section>`;
+}
+
+function Home(){
+  const h=new Date().getHours(),g=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const nm=S.profile.name?', '+esc(S.profile.name):'';
+  const date=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  return `<section class="wall"><div class="wall-in"><p class="date">${esc(date)}</p><h1>${g}${nm}</h1><div class="widgets">${Water.widget()}${Vits.widget()}</div><p class="cap">Your two home screen widgets</p></div><svg class="wave" viewBox="0 0 480 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18C60 4 120 4 180 14S300 28 360 16 450 6 480 12V28H0Z"/></svg></section>${Week()}`;
+}
+
+const HERO=`<svg viewBox="0 0 320 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="160" cy="196" rx="120" ry="8" fill="#0a3f78" opacity=".35"/><g transform="rotate(-28 70 160)"><rect x="34" y="148" width="72" height="26" rx="13" fill="#fff"/><path d="M47 148h23v26H47a13 13 0 0 1 0-26z" fill="#ff7a45"/></g><rect x="128" y="20" width="44" height="22" rx="7" fill="#ff7a45"/><rect x="134" y="38" width="32" height="20" rx="5" fill="#e8f3ff"/><rect x="108" y="52" width="84" height="142" rx="24" fill="#e8f3ff"/><path d="M114 108q18-10 36 0t36 0v62a18 18 0 0 1-18 18h-36a18 18 0 0 1-18-18z" fill="#7cc0ff"/><circle cx="150" cy="128" r="17" fill="#ff7a45"/><path d="M150 117s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M200 112q9 16 0 32"/><path d="M212 104q14 24 0 48"/></g><g transform="rotate(14 262 128)"><rect x="228" y="64" width="68" height="128" rx="14" fill="#0c1f2e"/><rect x="234" y="76" width="56" height="104" rx="8" fill="#1475db"/><circle cx="262" cy="118" r="14" fill="none" stroke="#fff" stroke-width="4"/><path d="M255 118l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+
+function Onboard(){
+  const bs=Water.list(),vs=Vits.list(),N=4;
+  const dots=`<div class="ob-dots" aria-label="Step ${obStep+1} of ${N}">${Array.from({length:N},(_,i)=>`<i class="${i<=obStep?'on':''}"></i>`).join('')}</div>`;
+  const back=obStep>0?'<button class="btn ghost" data-act="ob-back">Back</button>':'';
+  let body='',next='';
+  if(obStep===0){
+    body=`<div class="ob-hero">${HERO}</div><div class="ob-body"><h1>Meet Watto!</h1><p class="lead">Put a sticker on your water bottle and vitamin jars. Tap your phone to a sticker after you drink or take a vitamin, and Watto! logs it.</p></div>`;
+    next='<button class="btn wide" data-act="ob-next">Get started</button><button class="linkb" data-act="ob-sample">Look around with sample data instead</button>';
+  }else if(obStep===1){
+    body=`<div class="ob-body">${dots}<h1>Your bottles</h1>
+    ${bs.length?`<ul class="items">${bs.map(b=>`<li class="item"><div><h3>${esc(b.name)}</h3></div><span></span><button class="icon" data-act="edit-bottle" data-id="${esc(b.id)}" aria-label="Edit ${esc(b.name)}">${ico.edit}</button></li>`).join('')}</ul>`:''}
+    <button class="add" data-act="add-bottle" ${bs.length>=2?'disabled':''}>${bs.length>=2?'2 of 2 bottles added':'+ Add a bottle'}</button>
+    ${bs.length?goalCtl():''}</div>`;
+    next=`<button class="btn wide" data-act="ob-next">${bs.length?'Next':'Skip water'}</button>`;
+  }else if(obStep===2){
+    body=`<div class="ob-body">${dots}<h1>Your vitamins</h1><p class="lead">Add up to 4, with the dose and the time you usually take each one. Skip this if you only want to track water.</p>
+    ${vs.length?`<ul class="items">${vs.map(v=>`<li class="item"><div><h3>${esc(v.name)}</h3><p>${esc(dose(v))} · ${v.times.map(t=>ft(hm(t))).join(' & ')}</p></div><span></span><button class="icon" data-act="edit-vit" data-id="${esc(v.id)}" aria-label="Edit ${esc(v.name)}">${ico.edit}</button></li>`).join('')}</ul>`:''}
+    <button class="add" data-act="add-vit" ${vs.length>=4?'disabled':''}>${vs.length>=4?'4 of 4 vitamins added':'+ Add a vitamin'}</button></div>`;
+    next=`<button class="btn wide v" data-act="ob-next">${vs.length?'Next':'Skip vitamins'}</button>`;
+  }else{
+    const its=[...bs.map(b=>({k:'bottle',it:b})),...vs.map(v=>({k:'vit',it:v}))];
+    body=`<div class="ob-body">${dots}<h1>Connect your tags</h1>${its.length?`${STEPS}
+    <ul class="conn">${its.map(({k,it})=>`<li><i class="${k==='vit'?'v':''}"></i><div><b>${esc(it.name)}</b><code>${esc(it.tag)}</code></div><button class="btn ghost sm" data-act="copy" data-text="${esc(it.tag)}">Copy</button><button class="tog" data-act="conn-toggle" data-k="${k}" data-id="${esc(it.id)}" aria-pressed="${!!it.connected}">${it.connected?CHECK+'Connected':'Not yet'}</button></li>`).join('')}</ul>
+    <p class="sub" style="margin-top:12px">You can finish now and connect the rest later in Profile.</p>`:'<p class="lead">You haven’t added a bottle or a vitamin yet. Go back and add at least one to get a tag.</p>'}</div>`;
+    next=`<button class="btn wide" data-act="ob-next" ${its.length?'':'disabled'}>Finish</button>`;
+  }
+  return `<section class="ob ${obStep===0?'first':''}">${body}<div class="ob-foot">${back}<div class="ob-go">${next}</div></div></section>`;
+}
+const STEPS='<ol class="steps"><li>Stick a tag on each bottle and jar.</li><li>Connect each tag to Watto!<ol type="a" class="substeps"><li><b>iPhone:</b> add the Watto Log shortcut. In Shortcuts, open <b>Automation → New → NFC</b> and scan the tag, then choose <b>Run Shortcut → Watto Log</b>, paste that tag’s code and turn on <b>Run Immediately</b>.</li><li><b>Android:</b> write the tag’s Watto! link onto it with the free NFC Tools app.</li></ol></li></ol>';
+
+function connectForm(k,id){
+  const it=findItem(k,id);if(!it)return;
+  dlg.innerHTML=`<form id="f-conn" novalidate><h2>Connect ${esc(it.name)}</h2>
+  <p class="code">Tag code <b>${esc(it.tag)}</b> <button type="button" class="btn ghost sm" data-act="copy" data-text="${esc(it.tag)}">Copy</button></p>${STEPS}
+  <div class="frow"><button type="button" class="tog" data-act="conn-toggle" data-k="${k}" data-id="${esc(it.id)}" aria-pressed="${!!it.connected}">${it.connected?CHECK+'Connected':'Not yet'}</button><span class="spacer"></span><button type="button" class="btn" data-act="close">Done</button></div></form>`;
+  dlg.showModal();
+}
+
+function Profile(){
+  const bs=Water.list(),vs=Vits.list();
+  const seg=[0,1].map(i=>`<i class="${i<bs.length?'w':''}"></i>`).join('')+[0,1,2,3].map(i=>`<i class="${i<vs.length?'v':''}"></i>`).join('');
+  const tags=[...bs.map(b=>({k:'bottle',c:'',it:b})),...vs.map(v=>({k:'vit',c:'v',it:v}))];
+  const conn=tags.filter(t=>t.it.connected).length,ex=dl?'Download':'Copy';
+  return `<section class="pad"><h1>Profile</h1>
+  <div class="field"><label for="p-name">Your name</label><input id="p-name" maxlength="30" value="${esc(S.profile.name)}" placeholder="Shown on Home" autocomplete="given-name"></div></section>
+  <section class="sec"><div class="rowh"><h2>${tags.length?`${conn} of ${tags.length} tags connected`:'No tags yet'}</h2></div>
+  <div class="meter" aria-hidden="true">${seg}</div><div class="mlab"><span>Bottles ${bs.length}/2</span><span>Vitamins ${vs.length}/4</span></div>
+  ${tags.length?`<ul class="tags">${tags.map(t=>`<li><i class="${t.c}"></i><div><b>${esc(t.it.name)}</b><br><code>${esc(t.it.tag)}</code></div>${tagState(t.k,t.it)}</li>`).join('')}</ul>`:''}
+  <div class="drow"><button class="btn ghost" data-act="go" data-tab="water" ${bs.length>=2?'disabled':''}>+ Bottle</button><button class="btn ghost" data-act="go" data-tab="vitamins" ${vs.length>=4?'disabled':''}>+ Vitamin</button><button class="btn ghost" data-act="ob-again">Run setup again</button></div></section>
+  <section class="sec"><h2>Home screen widgets</h2><p class="sub">Install the free Scriptable app, paste the Watto! widget code into a new script, then add two Scriptable widgets with the parameter <b>water</b> and <b>vitamins</b>.</p>
+  <p class="sub" style="margin-top:10px">Your widget key: <code>${esc(S.profile.key)}</code></p></section>
+  <section class="sec"><h2>Your data</h2><p class="sub">This prototype keeps everything in this browser on this device.</p>
+  <div class="drow"><button class="btn ghost" data-act="export" data-k="water">${ex} water CSV</button><button class="btn ghost" data-act="export" data-k="vits">${ex} vitamins CSV</button></div>
+  <div class="drow"><button class="btn ghost" data-act="sample">Load sample data</button><button class="btn ghost danger" data-act="clear">Clear all data</button></div>
+  <details class="proto"><summary>Prototype tools</summary><p class="sub">Pretend to tap a sticker, for testing before the tags are live.</p><div class="drow">${tags.map(t=>`<button class="btn ghost sm" data-act="sim" data-k="${t.k}" data-id="${esc(t.it.id)}">Tap ${esc(t.it.name)}</button>`).join('')||'<span class="sub">Add an item first.</span>'}</div></details></section>`;
+}
+
+function csv(kind){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  if(kind==='water')return ['id,bottle,amount_ml,taken_at,source',...S.water.logs.slice().sort(byAt).map(l=>[l.id,(Water.find(l.bid)||{name:''}).name,l.ml,l.at,l.src].map(q).join(','))].join('\n');
+  const idx=Vits.index(),st=new Map();
+  for(const v of S.vits.items)for(const [k] of (idx.get(v.id)||new Map())){const r=Vits.slots(v,k,idx);r.slots.forEach(s=>{if(s.log)st.set(s.log.id,{s:s.st==='on'?'on time':'off time',t:ft(s.t)})});r.extras.forEach(x=>st.set(x.id,{s:'extra',t:''}))}
+  return ['id,vitamin,dose,target_time,status,taken_at,source',...S.vits.logs.slice().sort(byAt).map(l=>{const v=Vits.find(l.vid)||{name:'',amt:0,unit:''},o=st.get(l.id)||{s:'',t:''};return [l.id,v.name,v.name?dose(v):'',o.t,o.s,l.at,l.src].map(q).join(',')})].join('\n');
+}
+
+const dlg=$('#dlg');
+function bottleForm(id){
+  const b=id?Water.find(id):null,ml=b?b.ml:200;
+  dlg.innerHTML=`<form id="f-bottle" data-id="${b?esc(b.id):''}" novalidate><h2>${b?'Edit bottle':'Add a bottle'}</h2>
+  <div class="field"><label for="f-name">Name</label><input id="f-name" maxlength="24" value="${esc(b?b.name:'')}" placeholder="Desk bottle" autocomplete="off"><p class="ferr" id="e-name"></p></div>
+  <div class="field"><span class="flabel" id="f-ml-lab">Each tap counts as</span><input type="hidden" id="f-ml" value="${SIZES.some(z=>z[0]===ml)?ml:200}">
+  <div class="chips" role="group" aria-labelledby="f-ml-lab">${SIZES.map(([v,l])=>`<button type="button" class="chip" data-act="preset" data-v="${v}" aria-pressed="${v===(SIZES.some(z=>z[0]===ml)?ml:200)}">${l}</button>`).join('')}</div><p class="sub">Not sure? We’ll count each tap as about a glass.</p><p class="ferr" id="e-ml"></p></div>
+  ${b?`<p class="code">Tag code <b>${esc(b.tag)}</b>. Deleting keeps its history in your trends.</p>`:'<p class="code">A tag code is created when you save.</p>'}
+  <div class="frow">${b?`<button type="button" class="btn ghost danger" data-act="del" data-k="bottle" data-id="${esc(b.id)}">Delete</button>`:''}<span class="spacer"></span><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="submit" class="btn">Save</button></div></form>`;
+  dlg.showModal();
+}
+function timeInputs(n,vals){return Array.from({length:n},(_,i)=>`<input id="f-t${i}" type="time" value="${esc(vals[i]||['09:00','21:00','13:00'][i])}" aria-label="Dose ${i+1} time">`).join('')}
+function vitForm(id){
+  const v=id?Vits.find(id):null,d=v||{name:'',amt:1,unit:'tablet',times:['09:00'],win:60};
+  dlg.innerHTML=`<form id="f-vit" data-id="${v?esc(v.id):''}" novalidate><h2>${v?'Edit vitamin':'Add a vitamin'}</h2>
+  <div class="field"><label for="f-name">Name</label><input id="f-name" maxlength="24" value="${esc(d.name)}" placeholder="Vitamin D3" autocomplete="off"><p class="ferr" id="e-name"></p></div>
+  <div class="two"><div class="field"><label for="f-amt">Dose</label><input id="f-amt" type="number" inputmode="decimal" min="0" step="any" value="${d.amt}"></div><div class="field"><label for="f-unit">Unit</label><select id="f-unit">${UNITS.map(u=>`<option ${u===d.unit?'selected':''}>${u}</option>`).join('')}</select></div></div><p class="ferr" id="e-amt"></p>
+  <div class="two"><div class="field"><label for="f-doses">Times a day</label><select id="f-doses">${[1,2,3].map(n=>`<option value="${n}" ${n===d.times.length?'selected':''}>${n}</option>`).join('')}</select></div><div class="field"><label for="f-win">On time if within</label><select id="f-win">${[15,30,60,90,120].map(w=>`<option value="${w}" ${w===d.win?'selected':''}>± ${w} min</option>`).join('')}</select></div></div>
+  <div class="field"><span class="flabel">Usual time</span><div class="times" id="f-times">${timeInputs(d.times.length,d.times)}</div><p class="ferr" id="e-times"></p></div>
+  ${v?`<p class="code">Tag code <b>${esc(v.tag)}</b>. Changing the time re-scores past days.</p>`:'<p class="code">A tag code is created when you save.</p>'}
+  <div class="frow">${v?`<button type="button" class="btn ghost danger" data-act="del" data-k="vit" data-id="${esc(v.id)}">Delete</button>`:''}<span class="spacer"></span><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="submit" class="btn v">Save</button></div></form>`;
+  dlg.showModal();
+}
+const err=(id,m)=>{const e=document.getElementById(id);if(e)e.textContent=m||''};
+
+function saveBottle(f){
+  const name=$('#f-name').value.trim(),ml=Math.round(+$('#f-ml').value)||200;let bad=false;
+  err('e-name');err('e-ml');
+  if(!name){err('e-name','Give the bottle a name.');bad=true}
+  
+  const id=f.dataset.id;
+  if(!id&&Water.list().length>=2){err('e-name','You already have 2 bottles.');bad=true}
+  if(bad)return;
+  if(id){const b=Water.find(id);b.name=name;b.ml=ml}else S.water.bottles.push({id:uid('b'),name,ml,tag:mkCode('b'),created:new Date().toISOString()});
+  save();dlg.close();render();toast(id?'Bottle updated':'Bottle added');
+}
+function saveVit(f){
+  const name=$('#f-name').value.trim(),amt=+$('#f-amt').value,unit=$('#f-unit').value,n=+$('#f-doses').value,win=+$('#f-win').value;
+  const times=Array.from({length:n},(_,i)=>(document.getElementById('f-t'+i)||{}).value||'');let bad=false;
+  err('e-name');err('e-amt');err('e-times');
+  if(!name){err('e-name','Give the vitamin a name.');bad=true}
+  if(!(amt>0)){err('e-amt','Enter a dose above 0.');bad=true}
+  if(times.some(t=>!/^\d{2}:\d{2}$/.test(t))){err('e-times','Set a time for each dose.');bad=true}
+  else if(new Set(times).size!==times.length){err('e-times','Each dose needs a different time.');bad=true}
+  const id=f.dataset.id;
+  if(!id&&Vits.list().length>=4){err('e-name','You already have 4 vitamins.');bad=true}
+  if(bad)return;
+  const sorted=times.slice().sort();
+  if(id){Object.assign(Vits.find(id),{name,amt,unit,times:sorted,win})}else S.vits.items.push({id:uid('v'),name,amt,unit,times:sorted,win,tag:mkCode('v'),created:new Date().toISOString()});
+  save();dlg.close();render();toast(id?'Vitamin updated':'Vitamin added');
+}
+
+function arm(b,label,fn){if(b.dataset.armed){fn();return}b.dataset.armed='1';const o=b.textContent;b.textContent=label;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},3500)}
+
+const acts={
+  go:b=>{tab=TABS.includes(b.dataset.tab)?b.dataset.tab:'home';try{history.replaceState(null,'','#'+tab)}catch(e){}render();window.scrollTo(0,0)},
+  sim:b=>b.dataset.k==='bottle'?Water.log(b.dataset.id,'nfc'):Vits.log(b.dataset.id,'nfc'),
+  day:b=>{daySel=b.dataset.k;render()},
+  'ob-next':()=>{if(obStep<3)obStep++;else{S.profile.onboarded=true;obStep=0;tab='home';save();toast('You’re all set')}render();window.scrollTo(0,0)},
+  'ob-back':()=>{obStep=Math.max(0,obStep-1);render();window.scrollTo(0,0)},
+  'ob-sample':()=>{const nm=S.profile.name;S=makeSample();S.profile.name=nm;save();tab='home';render();window.scrollTo(0,0)},
+  'ob-again':()=>{S.profile.onboarded=false;obStep=0;save();render();window.scrollTo(0,0)},
+  connect:b=>connectForm(b.dataset.k,b.dataset.id),
+  'conn-toggle':b=>{const it=findItem(b.dataset.k,b.dataset.id);if(!it)return;it.connected=!it.connected;save();if(b.closest('dialog')){b.setAttribute('aria-pressed',String(it.connected));b.innerHTML=it.connected?CHECK+'Connected':'Not yet'}render()},
+  'add-bottle':()=>bottleForm(null),
+  'edit-bottle':b=>bottleForm(b.dataset.id),
+  'add-vit':()=>vitForm(null),
+  'edit-vit':b=>vitForm(b.dataset.id),
+  preset:b=>{$('#f-ml').value=b.dataset.v;b.parentElement.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===b)))},
+  goal:b=>{const g=Math.round(S.water.goal/GL)+(+b.dataset.d);S.water.goal=Math.max(4,Math.min(16,g))*GL;save();render()},
+  close:()=>dlg.close(),
+  del:b=>arm(b,'Tap again to delete',()=>{const it=b.dataset.k==='bottle'?Water.find(b.dataset.id):Vits.find(b.dataset.id);if(it)it.deleted=new Date().toISOString();save();dlg.close();render();toast((it?it.name:'Item')+' deleted',()=>{if(it)delete it.deleted;save();render()})}),
+  'w-range':b=>{wRange=+b.dataset.n;render()},
+  'v-range':b=>{vRange=+b.dataset.n;render()},
+  'v-pick':b=>{vSel=b.dataset.id;document.querySelectorAll('[data-act=v-pick]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===vSel));Vits.chart()},
+  copy:b=>copy(b.dataset.text,'Tag code copied'),
+  undo:()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('show');if(f)f()},
+  export:b=>{const k=b.dataset.k,data=csv(k),name=k==='water'?'watto-water.csv':'watto-vitamins.csv';if(dl){dl.save({filename:name,data}).then(()=>toast('Saved '+name)).catch(e=>{if(e&&(e.code==='declined'||e.code==='rate_limited'))return;copy(data,'Saving is unavailable, so the CSV was copied')})}else copy(data,'CSV copied. Paste it into Excel or Sheets.')},
+  sample:b=>arm(b,'Tap again to replace your data',()=>{S=makeSample();save();render();toast('Sample data loaded')}),
+  clear:b=>arm(b,'Tap again to clear everything',()=>{const old=S;S=blank();S.profile.name=old.profile.name;obStep=0;save();render();toast('All data cleared',()=>{S=old;save();render()})})
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=acts[b.dataset.act];if(f){e.preventDefault();f(b)}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='f-bottle')saveBottle(e.target);if(e.target.id==='f-vit')saveVit(e.target)});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='p-name'){S.profile.name=t.value.trim().slice(0,30);save();if(S.profile.onboarded)toast('Name saved')}
+  if(t.id==='f-doses'){const box=$('#f-times'),cur=Array.from(box.querySelectorAll('input')).map(i=>i.value);box.innerHTML=timeInputs(+t.value,cur)}
+});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+function render(){
+  const v=$('#view');
+  const ob=!S.profile.onboarded;document.body.classList.toggle('onb',ob);
+  v.innerHTML=ob?Onboard():tab==='water'?Water.tab():tab==='vitamins'?Vits.tab():tab==='profile'?Profile():Home();
+  document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(chartRO){chartRO.disconnect();chartRO=null}
+  const svg=document.querySelector('#vchart svg');
+  if(svg){chartRO=new ResizeObserver(()=>Vits.chart());chartRO.observe(svg)}
+}
+function fromHash(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'home';render()}
+window.addEventListener('hashchange',fromHash);
+fromHash();
+(async()=>{try{if(window.claude&&window.claude.use){dl=await window.claude.use('downloads');if(dl&&tab==='profile')render()}}catch(e){dl=null}})();
+}
+</script>
+</body>
+</html>
