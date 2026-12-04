@@ -176,7 +176,8 @@ input:focus,select:focus{border-color:var(--water)}
 .field label,.flabel{font-size:14px;font-weight:500}
 .drow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .danger{color:var(--err)!important;border-color:color-mix(in srgb,var(--err) 40%,transparent)!important}
-dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);max-height:calc(100% - 24px)}
+dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:rgba(3,12,20,.5)}
 dialog form{padding:20px 18px 18px}
 .ferr{color:var(--err);font-size:13px;min-height:0}
