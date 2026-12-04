@@ -667,7 +667,7 @@ const SHORTCUT_URL=/^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9]+$/.test(
 const SC_ICON='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="2"/><path d="M11 8.5a5 5 0 0 1 0 7"/><path d="M14.5 6a8.5 8.5 0 0 1 0 12"/><path d="M18 3.5a12 12 0 0 1 0 17"/></svg>';
 function shortcutCard(){
   return `<div class="sc"><div class="sc-h">${SC_ICON}<div><b>Watto Log shortcut</b><span class="sub">For iPhone. Add it once.</span></div></div>
-  ${SHORTCUT_URL?`<a class="btn wide" href="${esc(SHORTCUT_URL)}" target="_blank" rel="noopener">Add Watto Log shortcut</a>`:'<a class="btn wide ghost" href="mailto:sgorai@uw.edu?subject=Watto%20Log%20shortcut%20link">Email Soma for the shortcut link</a><p class="sub">The button to add Watto Log isn’t ready yet. Email Soma at sgorai@uw.edu and she’ll send you the link.</p>'}
+  ${SHORTCUT_URL?`<a class="btn wide" href="${esc(SHORTCUT_URL)}" target="_blank" rel="noopener">Add Watto Log shortcut</a>`:'<a class="btn wide ghost" href="mailto:sgorai@uw.edu?subject=Watto%20Log%20shortcut%20link">Email Soma for the shortcut link</a><p class="sub">The button to add Watto Log isn’t ready yet. Email Soma at sgorai@uw.edu to get the link.</p>'}
   <p class="safe">${CHECK}<span><b>Safe to add.</b> Watto Log only sends the code of the sticker you tap to Watto!, so it can log that tap. It can’t see anything else on your phone, and Watto! never asks for your email or password.</span></p>
   <p class="sub">Any doubts? Reach out to Soma at <a href="mailto:sgorai@uw.edu">sgorai@uw.edu</a>.</p></div>`;
 }
