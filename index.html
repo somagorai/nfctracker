@@ -251,6 +251,9 @@ body.onb .app{padding-bottom:0}
 .dlist i.due{background:transparent;border:2px dashed var(--mute)}
 .lg{width:12px;height:12px;border-radius:50%;border:3px solid var(--water)}
 .lg.v{border-color:var(--vit)}
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.keyrow code{font-size:13px;overflow-wrap:anywhere}
+.boot{min-height:60svh;display:grid;place-items:center}
 .proto{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
 .proto summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:14px}
 @media (max-width:380px){.dsel{grid-template-columns:104px minmax(0,1fr);gap:12px}.conn li{grid-template-columns:10px minmax(0,1fr) auto}.conn .btn.sm{display:none}}
@@ -270,6 +273,7 @@ body.onb .app{padding-bottom:0}
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button" data-act="undo"></button></div>
 <dialog id="dlg"></dialog>
+<script src="config.js"></script>
 <script>
 {
 const KEY='watto.v2';
@@ -288,7 +292,7 @@ const SIZES=[[200,'Not sure','about a glass'],[125,'Half a glass','half a glass'
 const sizeText=ml=>{const z=SIZES.find(x=>x[0]===ml);return z?z[2]:'about '+gl(ml)+' '+gw(ml)};
 const goalCtl=()=>`<div class="goal-row"><span class="flabel" id="gl-lab">Daily goal</span><div class="stepper" role="group" aria-labelledby="gl-lab"><button class="sb" data-act="goal" data-d="-1" aria-label="One glass less" ${S.water.goal<=1000?'disabled':''}>−</button><b>${gl(S.water.goal)} glasses</b><button class="sb" data-act="goal" data-d="1" aria-label="One glass more" ${S.water.goal>=4000?'disabled':''}>+</button></div></div><p class="sub rec">Recommended: 8 glasses (~2,000 ml)</p>`;
 const ALPH='abcdefghjkmnpqrstuvwxyz23456789';
-const mkCode=p=>p+'-'+Array.from({length:6},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');
+const mkCode=p=>p+'-'+Array.from({length:10},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const days=n=>{const t=new Date();t.setHours(12,0,0,0);return Array.from({length:n},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()-(n-1-i));return d})};
 const byAt=(a,b)=>a.at<b.at?-1:a.at>b.at?1:0;
@@ -332,6 +336,72 @@ let S=null;
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){S=null}
 if(!S||!S.water||!S.vits||!S.profile)S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* ---------- Cloud: Supabase with anonymous accounts (no sign-up) ---------- */
+// Turned on by config.js (window.WATTO_CONFIG = {url, key}). Without it, Watto! keeps data in this browser only.
+const CFG=window.WATTO_CONFIG||{};
+const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.97.0';
+const uuid4=()=>{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)};
+const isoAt=t=>new Date(t).toISOString();
+const Cloud={
+  db:null,uid:null,on:false,state:CFG.url&&CFG.key?'connecting':'local',error:'',lastPull:0,
+  configured:()=>!!(CFG.url&&CFG.key),
+  live(){return this.on&&!S.demo},
+  loadLib(){return window.supabase&&window.supabase.createClient?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=SB_LIB;s.onload=ok;s.onerror=()=>no(new Error('Could not load the Supabase library'));document.head.appendChild(s)})},
+  async init(){
+    if(!this.configured())return;
+    try{
+      await this.loadLib();
+      this.db=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'watto-auth'}});
+      await this.linkTap();
+      let {data,error}=await this.db.auth.getSession();if(error)throw error;
+      let session=data&&data.session;
+      if(!session){const r=await this.db.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+      this.uid=session.user.id;this.on=true;this.state='live';this.error='';
+      const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if(tz)await this.db.from('profiles').update({time_zone:tz}).eq('id',this.uid);
+      if(!S.demo)await this.pull();
+    }catch(e){this.on=false;this.state='error';this.error=(e&&e.message)||String(e);console.warn('Watto! cloud:',e)}
+  },
+  async pull(){
+    const db=this.db,me=this.uid,since=new Date(Date.now()-40*864e5).toISOString();
+    const q=await Promise.all([
+      db.from('profiles').select('display_name,widget_key,onboarded').eq('id',me).maybeSingle(),
+      db.from('water_settings').select('goal_ml').eq('user_id',me).maybeSingle(),
+      db.from('bottles').select('*').eq('user_id',me).order('created_at'),
+      db.from('vitamins').select('*').eq('user_id',me).order('created_at'),
+      db.from('water_logs').select('id,bottle_id,amount_ml,taken_at,source').eq('user_id',me).gte('taken_at',since).order('taken_at'),
+      db.from('vitamin_logs').select('id,vitamin_id,taken_at,source').eq('user_id',me).gte('taken_at',since).order('taken_at')]);
+    const bad=q.find(r=>r.error);if(bad)throw bad.error;
+    const [p,w,b,v,wl,vl]=q.map(r=>r.data);
+    S={v:2,uid:me,profile:{name:(p&&p.display_name)||'',key:(p&&p.widget_key)||'',onboarded:!!(p&&p.onboarded)},
+      water:{goal:(w&&w.goal_ml)||2000,
+        bottles:(b||[]).map(r=>({id:r.id,name:r.name,ml:r.ml_per_tap,tag:r.tag_code,created:r.created_at,connected:r.connected,deleted:r.deleted_at||undefined})),
+        logs:(wl||[]).map(r=>({id:r.id,bid:r.bottle_id,ml:r.amount_ml,at:isoAt(r.taken_at),src:r.source}))},
+      vits:{items:(v||[]).map(r=>({id:r.id,name:r.name,amt:Number(r.dose_amount),unit:r.dose_unit,times:(r.times||[]).map(t=>String(t).slice(0,5)),win:r.window_min,tag:r.tag_code,created:r.created_at,connected:r.connected,deleted:r.deleted_at||undefined})),
+        logs:(vl||[]).map(r=>({id:r.id,vid:r.vitamin_id,at:isoAt(r.taken_at),src:r.source}))}};
+    this.lastPull=Date.now();save();
+  },
+  // Runs a write in the background. If it fails, undo() puts the local copy back.
+  write(fn,undo){
+    if(!this.live())return;
+    Promise.resolve().then(fn).then(r=>{if(r&&r.error)throw r.error}).catch(e=>{
+      console.warn('Watto! sync:',e);
+      if(undo){undo();save();render()}
+      const m=(e&&e.message)||'';
+      toast(/at most/.test(m)?m:'Couldn’t save that to Watto! Check your connection and try again.');
+    });
+  },
+  // Android stickers hold a link like https://…/?tap=b-xxxxxxxxxx. Opening it logs the tap.
+  async linkTap(){
+    let tag=null;try{tag=new URLSearchParams(location.search).get('tap')}catch(e){}
+    if(!tag||!/^[bv]-[a-z0-9]{10}$/.test(tag))return;
+    try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+    try{const d=await this.tap(tag,'link');toast(d&&d.ok?(d.kind==='water'?'Logged '+d.name:d.extra?d.name+' logged as an extra dose':d.name+' taken'):d&&d.reason==='duplicate'?'Already logged a moment ago':'That sticker isn’t linked to Watto!')}catch(e){toast('Couldn’t log that tap. Try again.')}
+  },
+  // Sends a tap through the same function the stickers use.
+  tap(tag,src){return this.db.rpc('log_tap',{p_tag:tag,p_source:src||'app'}).then(({data,error})=>{if(error)throw error;return data})}
+};
+
 
 let toastT=null,undoFn=null;
 function toast(msg,undo){const t=$('#toast');t.querySelector('span').textContent=msg;t.querySelector('button').textContent=undo?'Undo':'';undoFn=undo||null;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('show');undoFn=null},4500)}
@@ -344,7 +414,10 @@ const Water={
   byDay(){const m=new Map();for(const l of S.water.logs){const k=dk(new Date(l.at));if(!m.has(k))m.set(k,[]);m.get(k).push(l)}return m},
   todayLogs(){const k=dk(new Date());return S.water.logs.filter(l=>dk(new Date(l.at))===k)},
   today(){const ls=Water.todayLogs(),ml=ls.reduce((a,l)=>a+l.ml,0),goal=S.water.goal;return{ml,taps:ls.length,goal,done:ml>=goal,p:Math.min(1,ml/goal)}},
-  log(bid,src){const b=Water.find(bid);if(!b)return;const l={id:uid('w'),bid,ml:b.ml,at:new Date().toISOString(),src};S.water.logs.push(l);save();render();toast('+ '+sizeText(b.ml)+' · '+b.name,()=>{S.water.logs=S.water.logs.filter(x=>x.id!==l.id);save();render()})},
+  log(bid,src){const b=Water.find(bid);if(!b)return;
+    if(Cloud.live()){Cloud.tap(b.tag).then(d=>{if(!d||!d.ok){toast(d&&d.reason==='duplicate'?'Already logged a moment ago':'That tag isn’t linked to a bottle');return}Water.push(b,d.id,isoAt(d.taken_at),src)}).catch(()=>toast('Couldn’t reach Watto! Try again.'));return}
+    Water.push(b,uid('w'),new Date().toISOString(),src)},
+  push(b,id,at,src){const l={id,bid:b.id,ml:b.ml,at,src};S.water.logs.push(l);save();render();toast('+ '+sizeText(b.ml)+' · '+b.name,()=>{S.water.logs=S.water.logs.filter(x=>x.id!==l.id);save();render();Cloud.write(()=>Cloud.db.from('water_logs').delete().eq('id',l.id))})},
   widget(){
     if(!Water.list().length)return emptyTile('Water','Add a bottle','water',ico.drop,'w');
     const t=Water.today(),y=(74-69*t.p).toFixed(1);
@@ -406,11 +479,15 @@ const Vits={
   todayLogs(){const k=dk(new Date());return S.vits.logs.filter(l=>dk(new Date(l.at))===k)},
   log(vid,src){
     const v=Vits.find(vid);if(!v)return;
-    const l={id:uid('l'),vid,at:new Date().toISOString(),src};S.vits.logs.push(l);save();
+    if(Cloud.live()){Cloud.tap(v.tag).then(d=>{if(!d||!d.ok){toast(d&&d.reason==='duplicate'?'Already logged a moment ago':'That tag isn’t linked to a vitamin');return}Vits.push(v,d.id,isoAt(d.taken_at),src)}).catch(()=>toast('Couldn’t reach Watto! Try again.'));return}
+    Vits.push(v,uid('l'),new Date().toISOString(),src);
+  },
+  push(v,id,at,src){
+    const l={id,vid:v.id,at,src};S.vits.logs.push(l);save();
     const r=Vits.slots(v,dk(new Date()),Vits.index()),isX=r.extras.some(x=>x.id===l.id);
     const prev=r.slots.filter(s=>s.log).map(s=>ft(s.m));
     render();
-    toast(isX?`${v.name} already taken at ${prev.join(', ')}. Logged as extra.`:`${v.name} taken`,()=>{S.vits.logs=S.vits.logs.filter(x=>x.id!==l.id);save();render()});
+    toast(isX?`${v.name} already taken at ${prev.join(', ')}. Logged as extra.`:`${v.name} taken`,()=>{S.vits.logs=S.vits.logs.filter(x=>x.id!==l.id);save();render();Cloud.write(()=>Cloud.db.from('vitamin_logs').delete().eq('id',l.id))});
   },
   widget(){
     const vs=Vits.list();if(!vs.length)return emptyTile('Vitamins','Add a vitamin','vitamins',ico.pill,'v');
@@ -465,7 +542,7 @@ const Vits={
 };
 
 /* ---------- Shell: home, week rings, onboarding, profile, dialogs ---------- */
-let tab='home',wRange=7,vRange=30,vSel=null,dl=null,chartRO=null,daySel=null,obStep=0;
+let protoOpen=false,tab='home',wRange=7,vRange=30,vSel=null,dl=null,chartRO=null,daySel=null,obStep=0;
 const TABS=['home','water','vitamins','profile'];
 const firstDay=()=>{const all=[...S.water.bottles,...S.vits.items].map(x=>x.created).filter(Boolean).sort();return all.length?dk(new Date(all[0])):dk(new Date())};
 function emptyTile(title,label,t,icon,c){return `<button class="tile" data-act="go" data-tab="${t}"><span class="t-h ${c}">${icon}${title}</span><span class="t-add"><span><b>+</b>${label}</span></span></button>`}
@@ -562,11 +639,19 @@ function Profile(){
   ${tags.length?`<ul class="tags">${tags.map(t=>`<li><i class="${t.c}"></i><div><b>${esc(t.it.name)}</b><br><code>${esc(t.it.tag)}</code></div>${tagState(t.k,t.it)}</li>`).join('')}</ul>`:''}
   <div class="drow"><button class="btn ghost" data-act="go" data-tab="water" ${bs.length>=2?'disabled':''}>+ Bottle</button><button class="btn ghost" data-act="go" data-tab="vitamins" ${vs.length>=4?'disabled':''}>+ Vitamin</button><button class="btn ghost" data-act="ob-again">Run setup again</button></div></section>
   <section class="sec"><h2>Home screen widgets</h2><p class="sub">Install the free Scriptable app, paste the Watto! widget code into a new script, then add two Scriptable widgets with the parameter <b>water</b> and <b>vitamins</b>.</p>
-  <p class="sub" style="margin-top:10px">Your widget key: <code>${esc(S.profile.key)}</code></p></section>
-  <section class="sec"><h2>Your data</h2><p class="sub">This prototype keeps everything in this browser on this device.</p>
+  <div class="keyrow"><span class="sub">Your widget key</span>${Cloud.live()&&S.profile.key?`<code>${esc(S.profile.key)}</code><button class="btn ghost sm" data-act="copy" data-text="${esc(S.profile.key)}">Copy</button>`:'<span class="sub">Appears once Watto! is connected to the cloud.</span>'}</div></section>
+  <section class="sec"><h2>Your account</h2>${acct()}</section>
+  <section class="sec"><h2>Your data</h2>${S.demo&&Cloud.on?'<p class="sub">Showing sample data on this device only. Clear it to get back to your own.</p>':''}
   <div class="drow"><button class="btn ghost" data-act="export" data-k="water">${ex} water CSV</button><button class="btn ghost" data-act="export" data-k="vits">${ex} vitamins CSV</button></div>
   <div class="drow"><button class="btn ghost" data-act="sample">Load sample data</button><button class="btn ghost danger" data-act="clear">Clear all data</button></div>
-  <details class="proto"><summary>Prototype tools</summary><p class="sub">Pretend to tap a sticker, for testing before the tags are live.</p><div class="drow">${tags.map(t=>`<button class="btn ghost sm" data-act="sim" data-k="${t.k}" data-id="${esc(t.it.id)}">Tap ${esc(t.it.name)}</button>`).join('')||'<span class="sub">Add an item first.</span>'}</div></details></section>`;
+  <details class="proto" ${protoOpen?'open':''}><summary>Prototype tools</summary><p class="sub">Pretend to tap a sticker, for testing before the tags are live.</p><div class="drow">${tags.map(t=>`<button class="btn ghost sm" data-act="sim" data-k="${t.k}" data-id="${esc(t.it.id)}">Tap ${esc(t.it.name)}</button>`).join('')||'<span class="sub">Add an item first.</span>'}</div></details></section>`;
+}
+
+function acct(){
+  if(Cloud.state==='live')return `<p class="sub">Created automatically on this device, with no email or password. Taps from your stickers land here.</p><p class="sub" style="margin-top:8px">Account <code>${esc(String(Cloud.uid).slice(0,8))}</code> · synced</p><p class="sub" style="margin-top:8px">If you clear this browser’s data or switch phones, Watto! starts a fresh account.</p>`;
+  if(Cloud.state==='connecting')return '<p class="sub">Connecting to Watto!…</p>';
+  if(Cloud.state==='error')return `<p class="sub">Couldn’t reach Watto!’s server, so your data is only on this device for now.</p><p class="ferr">${esc(Cloud.error)}</p><div class="drow"><button class="btn ghost" data-act="retry">Try again</button></div>`;
+  return '<p class="sub">Not connected to the cloud yet. Everything stays in this browser on this device.</p>';
 }
 
 function csv(kind){
@@ -610,7 +695,8 @@ function saveBottle(f){
   const id=f.dataset.id;
   if(!id&&Water.list().length>=2){err('e-name','You already have 2 bottles.');bad=true}
   if(bad)return;
-  if(id){const b=Water.find(id);b.name=name;b.ml=ml}else S.water.bottles.push({id:uid('b'),name,ml,tag:mkCode('b'),created:new Date().toISOString()});
+  if(id){const b=Water.find(id),old={name:b.name,ml:b.ml};b.name=name;b.ml=ml;Cloud.write(()=>Cloud.db.from('bottles').update({name,ml_per_tap:ml}).eq('id',id),()=>Object.assign(b,old))}
+  else{const nb={id:uuid4(),name,ml,tag:mkCode('b'),created:new Date().toISOString(),connected:false};S.water.bottles.push(nb);Cloud.write(()=>Cloud.db.from('bottles').insert({id:nb.id,user_id:Cloud.uid,name,ml_per_tap:ml,tag_code:nb.tag}),()=>{S.water.bottles=S.water.bottles.filter(x=>x!==nb)})}
   save();dlg.close();render();toast(id?'Bottle updated':'Bottle added');
 }
 function saveVit(f){
@@ -625,7 +711,8 @@ function saveVit(f){
   if(!id&&Vits.list().length>=4){err('e-name','You already have 4 vitamins.');bad=true}
   if(bad)return;
   const sorted=times.slice().sort();
-  if(id){Object.assign(Vits.find(id),{name,amt,unit,times:sorted,win})}else S.vits.items.push({id:uid('v'),name,amt,unit,times:sorted,win,tag:mkCode('v'),created:new Date().toISOString()});
+  if(id){const v=Vits.find(id),old={name:v.name,amt:v.amt,unit:v.unit,times:v.times,win:v.win};Object.assign(v,{name,amt,unit,times:sorted,win});Cloud.write(()=>Cloud.db.from('vitamins').update({name,dose_amount:amt,dose_unit:unit,times:sorted,window_min:win}).eq('id',id),()=>Object.assign(v,old))}
+  else{const nv={id:uuid4(),name,amt,unit,times:sorted,win,tag:mkCode('v'),created:new Date().toISOString(),connected:false};S.vits.items.push(nv);Cloud.write(()=>Cloud.db.from('vitamins').insert({id:nv.id,user_id:Cloud.uid,name,dose_amount:amt,dose_unit:unit,times:sorted,window_min:win,tag_code:nv.tag}),()=>{S.vits.items=S.vits.items.filter(x=>x!==nv)})}
   save();dlg.close();render();toast(id?'Vitamin updated':'Vitamin added');
 }
 
@@ -635,41 +722,48 @@ const acts={
   go:b=>{tab=TABS.includes(b.dataset.tab)?b.dataset.tab:'home';try{history.replaceState(null,'','#'+tab)}catch(e){}render();window.scrollTo(0,0)},
   sim:b=>b.dataset.k==='bottle'?Water.log(b.dataset.id,'nfc'):Vits.log(b.dataset.id,'nfc'),
   day:b=>{daySel=b.dataset.k;render()},
-  'ob-next':()=>{if(obStep<3)obStep++;else{S.profile.onboarded=true;obStep=0;tab='home';save();toast('You’re all set')}render();window.scrollTo(0,0)},
+  'ob-next':()=>{if(obStep<3)obStep++;else{S.profile.onboarded=true;obStep=0;tab='home';save();toast('You’re all set');Cloud.write(()=>Cloud.db.from('profiles').update({onboarded:true}).eq('id',Cloud.uid))}render();window.scrollTo(0,0)},
   'ob-back':()=>{obStep=Math.max(0,obStep-1);render();window.scrollTo(0,0)},
-  'ob-sample':()=>{const nm=S.profile.name;S=makeSample();S.profile.name=nm;save();tab='home';render();window.scrollTo(0,0)},
-  'ob-again':()=>{S.profile.onboarded=false;obStep=0;save();render();window.scrollTo(0,0)},
+  'ob-sample':()=>{const nm=S.profile.name;S=makeSample();S.profile.name=nm;S.demo=true;save();tab='home';render();window.scrollTo(0,0)},
+  'ob-again':()=>{S.profile.onboarded=false;obStep=0;save();Cloud.write(()=>Cloud.db.from('profiles').update({onboarded:false}).eq('id',Cloud.uid));render();window.scrollTo(0,0)},
   connect:b=>connectForm(b.dataset.k,b.dataset.id),
-  'conn-toggle':b=>{const it=findItem(b.dataset.k,b.dataset.id);if(!it)return;it.connected=!it.connected;save();if(b.closest('dialog')){b.setAttribute('aria-pressed',String(it.connected));b.innerHTML=it.connected?CHECK+'Connected':'Not yet'}render()},
+  'conn-toggle':b=>{const it=findItem(b.dataset.k,b.dataset.id);if(!it)return;it.connected=!it.connected;save();Cloud.write(()=>Cloud.db.from(b.dataset.k==='bottle'?'bottles':'vitamins').update({connected:it.connected}).eq('id',it.id),()=>{it.connected=!it.connected});if(b.closest('dialog')){b.setAttribute('aria-pressed',String(it.connected));b.innerHTML=it.connected?CHECK+'Connected':'Not yet'}render()},
   'add-bottle':()=>bottleForm(null),
   'edit-bottle':b=>bottleForm(b.dataset.id),
   'add-vit':()=>vitForm(null),
   'edit-vit':b=>vitForm(b.dataset.id),
   preset:b=>{$('#f-ml').value=b.dataset.v;b.parentElement.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===b)))},
-  goal:b=>{const g=Math.round(S.water.goal/GL)+(+b.dataset.d);S.water.goal=Math.max(4,Math.min(16,g))*GL;save();render()},
+  goal:b=>{const g=Math.round(S.water.goal/GL)+(+b.dataset.d);const old=S.water.goal;S.water.goal=Math.max(4,Math.min(16,g))*GL;save();render();Cloud.write(()=>Cloud.db.from('water_settings').update({goal_ml:S.water.goal}).eq('user_id',Cloud.uid),()=>{S.water.goal=old})},
   close:()=>dlg.close(),
-  del:b=>arm(b,'Tap again to delete',()=>{const it=b.dataset.k==='bottle'?Water.find(b.dataset.id):Vits.find(b.dataset.id);if(it)it.deleted=new Date().toISOString();save();dlg.close();render();toast((it?it.name:'Item')+' deleted',()=>{if(it)delete it.deleted;save();render()})}),
+  del:b=>arm(b,'Tap again to delete',()=>{const it=b.dataset.k==='bottle'?Water.find(b.dataset.id):Vits.find(b.dataset.id);if(!it)return;const tb=b.dataset.k==='bottle'?'bottles':'vitamins';it.deleted=new Date().toISOString();save();dlg.close();render();Cloud.write(()=>Cloud.db.from(tb).update({deleted_at:it.deleted}).eq('id',it.id),()=>{delete it.deleted});toast(it.name+' deleted',()=>{delete it.deleted;save();render();Cloud.write(()=>Cloud.db.from(tb).update({deleted_at:null}).eq('id',it.id),()=>{it.deleted=new Date().toISOString()})})}),
   'w-range':b=>{wRange=+b.dataset.n;render()},
+  retry:()=>{Cloud.state='connecting';render();Cloud.init().then(render)},
   'v-range':b=>{vRange=+b.dataset.n;render()},
   'v-pick':b=>{vSel=b.dataset.id;document.querySelectorAll('[data-act=v-pick]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===vSel));Vits.chart()},
   copy:b=>copy(b.dataset.text,'Tag code copied'),
   undo:()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('show');if(f)f()},
   export:b=>{const k=b.dataset.k,data=csv(k),name=k==='water'?'watto-water.csv':'watto-vitamins.csv';if(dl){dl.save({filename:name,data}).then(()=>toast('Saved '+name)).catch(e=>{if(e&&(e.code==='declined'||e.code==='rate_limited'))return;copy(data,'Saving is unavailable, so the CSV was copied')})}else copy(data,'CSV copied. Paste it into Excel or Sheets.')},
-  sample:b=>arm(b,'Tap again to replace your data',()=>{S=makeSample();save();render();toast('Sample data loaded')}),
-  clear:b=>arm(b,'Tap again to clear everything',()=>{const old=S;S=blank();S.profile.name=old.profile.name;obStep=0;save();render();toast('All data cleared',()=>{S=old;save();render()})})
+  sample:b=>arm(b,'Tap again to show sample data',()=>{S=makeSample();S.demo=true;save();render();toast('Sample data loaded')}),
+  clear:b=>arm(b,S.demo&&Cloud.on?'Tap again to leave sample data':'Tap again to clear everything',()=>{
+    obStep=0;
+    if(S.demo&&Cloud.on){S.demo=false;Cloud.pull().catch(()=>{}).then(()=>{render();toast('Back to your own data')});return}
+    if(Cloud.live()){const me=Cloud.uid,db=Cloud.db;Promise.all([db.from('bottles').delete().eq('user_id',me),db.from('vitamins').delete().eq('user_id',me),db.from('water_settings').update({goal_ml:2000}).eq('user_id',me),db.from('profiles').update({onboarded:false}).eq('id',me)]).then(rs=>{const e=rs.find(r=>r.error);if(e)throw e.error;return Cloud.pull()}).then(()=>{render();toast('All data cleared')}).catch(()=>toast('Couldn’t clear your data. Try again.'));return}
+    const old=S;S=blank();S.profile.name=old.profile.name;save();render();toast('All data cleared',()=>{S=old;save();render()})})
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=acts[b.dataset.act];if(f){e.preventDefault();f(b)}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='f-bottle')saveBottle(e.target);if(e.target.id==='f-vit')saveVit(e.target)});
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='p-name'){S.profile.name=t.value.trim().slice(0,30);save();if(S.profile.onboarded)toast('Name saved')}
+  if(t.id==='p-name'){const old=S.profile.name;S.profile.name=t.value.trim().slice(0,30);save();Cloud.write(()=>Cloud.db.from('profiles').update({display_name:S.profile.name}).eq('id',Cloud.uid),()=>{S.profile.name=old});if(S.profile.onboarded)toast('Name saved')}
   if(t.id==='f-doses'){const box=$('#f-times'),cur=Array.from(box.querySelectorAll('input')).map(i=>i.value);box.innerHTML=timeInputs(+t.value,cur)}
 });
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('proto'))protoOpen=e.target.open},true);
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 
 function render(){
   const v=$('#view');
   const ob=!S.profile.onboarded;document.body.classList.toggle('onb',ob);
+  if(Cloud.state==='connecting'&&!S.uid&&!S.demo){v.innerHTML='<section class="boot"><p class="sub">Getting Watto! ready…</p></section>';document.body.classList.add('onb');return}
   v.innerHTML=ob?Onboard():tab==='water'?Water.tab():tab==='vitamins'?Vits.tab():tab==='profile'?Profile():Home();
   document.querySelectorAll('.tabbar button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(chartRO){chartRO.disconnect();chartRO=null}
@@ -679,6 +773,8 @@ function render(){
 function fromHash(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'home';render()}
 window.addEventListener('hashchange',fromHash);
 fromHash();
+if(Cloud.configured())Cloud.init().then(render);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Cloud.live()&&Date.now()-Cloud.lastPull>20000)Cloud.pull().then(render).catch(()=>{})});
 (async()=>{try{if(window.claude&&window.claude.use){dl=await window.claude.use('downloads');if(dl&&tab==='profile')render()}}catch(e){dl=null}})();
 }
 </script>

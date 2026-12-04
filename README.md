@@ -4,7 +4,10 @@ A behavioral-design prototype: NFC stickers on your water bottle and vitamin jar
 
 ## What's here
 
-- `index.html` – the Watto! web app (single file, no build step). Open it in a browser or host it on any static host (GitHub Pages, Vercel, Netlify).
+- **`index.html`**: the Watto! web app. It's one file with no build step.
+- **`config.js`**: your Supabase URL and publishable key. Leave them empty and the app keeps data in the browser only.
+- **`supabase/migrations/`**: the database. It holds the tables, row level security, the 2-bottle and 4-vitamin limits, and the `log_tap` and `today_status` functions.
+- **`supabase/README.md`**: setup steps, the iPhone Shortcut and Android link for the stickers, and what the widgets read.
 
 ## The app
 
@@ -14,12 +17,10 @@ A behavioral-design prototype: NFC stickers on your water bottle and vitamin jar
 - **Vitamins**: today's status per dose, the user's own vitamins (name, dose, times a day, on-time window), and trends for on-time, off-time, missed and extra doses.
 - **Profile**: tag status, widget setup, CSV export, sample data, and prototype tools for simulating a tag tap.
 
-## Current state
+## Accounts
 
-This is a prototype. Data is stored in the browser's localStorage on one device. The planned next step is a Supabase backend so that:
+There's no sign-up. Each browser gets an anonymous Supabase account the first time it opens Watto!, and row level security keeps each person's data private. Stickers log taps through `log_tap(tag_code)`, and the home screen widgets read `today_status(widget_key, module)`. Neither one needs a session.
 
-- an iPhone Shortcuts NFC automation (or an Android tag link) logs each tap through a `log_tap(tag_code)` function,
-- two Scriptable widgets read `today_status(widget_key, module)` for the home screen,
-- classmates' data can be collected for the study and exported as CSV.
+Water and vitamins are separate modules with separate tables, so either one works without the other.
 
-Water and vitamins are separate modules with separate data, so either works without the other.
+See `supabase/README.md` to set it up.
