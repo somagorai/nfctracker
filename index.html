@@ -215,8 +215,9 @@ body.onb .app{padding-bottom:0}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
 .linkb{border:0;background:transparent;color:var(--water);font-weight:500;min-height:44px;font-size:15px}
 .conn{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.conn li{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 10px 10px 14px;border-radius:14px;background:var(--panel)}
-.conn i{width:10px;height:10px;border-radius:50%;background:var(--water)}
+.conn li{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 10px 10px 14px;border-radius:14px;background:var(--panel)}
+.conn li>div{flex:1 1 130px}
+.conn i{width:10px;height:10px;border-radius:50%;background:var(--water);flex:none}
 .conn i.v{background:var(--vit)}
 .conn b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conn code{font-size:13px;color:var(--mute)}
@@ -254,6 +255,13 @@ body.onb .app{padding-bottom:0}
 .keyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .keyrow code{font-size:13px;overflow-wrap:anywhere}
 .boot{min-height:60svh;display:grid;place-items:center}
+.gh{font-size:18px;margin:22px 0 2px}
+.gpart{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.gsteps{margin:0;padding-left:22px;display:grid;gap:14px;font-size:15px;line-height:1.5}
+.gsteps>li::marker{font-weight:600;color:var(--water)}
+.gsteps b{font-weight:600}
+.gnote{display:block;margin-top:6px;font-size:14px}
+.gsteps .conn{margin-top:10px}
 .sc{margin:16px 0 4px;padding:14px;border-radius:16px;border:1px solid var(--line);display:grid;gap:10px}
 .sc-h{display:flex;gap:10px;align-items:center}
 .sc-h svg{width:28px;height:28px;color:var(--water);flex:none}
@@ -264,7 +272,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .sc a:not(.btn){color:var(--water)}
 .proto{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
 .proto summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:14px}
-@media (max-width:380px){.dsel{grid-template-columns:104px minmax(0,1fr);gap:12px}.conn li{grid-template-columns:10px minmax(0,1fr) auto}.conn .btn.sm{display:none}}
+@media (max-width:380px){.dsel{grid-template-columns:104px minmax(0,1fr);gap:12px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}.tile:active{transform:none}}
 @media (max-width:380px){.hero{grid-template-columns:120px minmax(0,1fr)}.ring{width:120px;height:120px}.strip-row{grid-template-columns:76px minmax(0,1fr) 42px}}
 </style>
@@ -618,14 +626,41 @@ function Onboard(){
     next=`<button class="btn wide v" data-act="ob-next">${vs.length?'Next':'Skip vitamins'}</button>`;
   }else{
     const its=[...bs.map(b=>({k:'bottle',it:b})),...vs.map(v=>({k:'vit',it:v}))];
-    body=`<div class="ob-body">${dots}<h1>Connect your tags</h1>${its.length?`${STEPS}${shortcutCard()}
-    <ul class="conn">${its.map(({k,it})=>`<li><i class="${k==='vit'?'v':''}"></i><div><b>${esc(it.name)}</b><code>${esc(it.tag)}</code></div><button class="btn ghost sm" data-act="copy" data-text="${esc(it.tag)}">Copy</button><button class="tog" data-act="conn-toggle" data-k="${k}" data-id="${esc(it.id)}" aria-pressed="${!!it.connected}">${it.connected?CHECK+'Connected':'Not yet'}</button></li>`).join('')}</ul>
-    <p class="sub" style="margin-top:12px">You can finish now and connect the rest later in Profile.</p>`:'<p class="lead">You haven’t added a bottle or a vitamin yet. Go back and add at least one to get a tag.</p>'}</div>`;
+    body=`<div class="ob-body">${dots}<h1>Connect your tags</h1>${its.length?`<p class="lead">Follow these steps once for each sticker. You can finish now and come back to them in Profile.</p>${guide(its)}`:'<p class="lead">You haven’t added a bottle or a vitamin yet. Go back and add at least one to get a tag.</p>'}</div>`;
     next=`<button class="btn wide" data-act="ob-next" ${its.length?'':'disabled'}>Finish</button>`;
   }
   return `<section class="ob ${obStep===0?'first':''}">${body}<div class="ob-foot">${back}<div class="ob-go">${next}</div></div></section>`;
 }
-const STEPS='<ol class="steps"><li>Stick a tag on each bottle and jar.</li><li>Connect each tag to Watto!<ol type="a" class="substeps"><li><b>iPhone:</b> add the Watto Log shortcut with the button below, once. Then in Shortcuts, open <b>Automation → New → NFC</b> and scan the tag, then choose <b>Run Shortcut → Watto Log</b>, paste that tag’s code and turn on <b>Run Immediately</b>.</li><li><b>Android:</b> write the tag’s Watto! link onto it with the free NFC Tools app.</li></ol></li></ol>';
+function guide(its){
+  const https=/^https:/.test(location.href);
+  const codes=its.map(({k,it})=>`<li><i class="${k==='vit'?'v':''}"></i><div><b>${esc(it.name)}</b><code>${esc(it.tag)}</code></div><button type="button" class="btn ghost sm" data-act="copy" data-text="${esc(it.tag)}">Copy code</button><button type="button" class="tog" data-act="conn-toggle" data-k="${k}" data-id="${esc(it.id)}" aria-pressed="${!!it.connected}">${it.connected?CHECK+'Connected':'Not yet'}</button></li>`).join('');
+  const links=its.map(({it})=>`<li><i></i><div><b>${esc(it.name)}</b></div><button type="button" class="btn ghost sm" data-act="copy" data-text="${esc(location.origin+location.pathname+'?tap='+it.tag)}">Copy link</button></li>`).join('');
+  const ex=esc(its[0]?its[0].it.name:'Desk bottle');
+  return `<div class="guide">
+  <h3 class="gh">On iPhone</h3>
+  <p class="gpart">Do this once</p>
+  <ol class="gsteps">
+    <li><b>Get the Shortcuts app.</b> It’s made by Apple and is usually already on your iPhone: look for the icon with two overlapping squares. If it isn’t there, open the <b>App Store</b>, search for <b>Shortcuts</b> and tap <b>Get</b>.</li>
+    <li><b>Add the Watto Log shortcut.</b> Tap the button below. Shortcuts opens and shows what Watto Log does. Tap <b>Add Shortcut</b>.${shortcutCard()}</li>
+  </ol>
+  <p class="gpart">Do this for each sticker</p>
+  <ol class="gsteps" start="3">
+    <li><b>Stick the sticker on</b> the bottle or jar, then copy its code here:<ul class="conn">${codes}</ul></li>
+    <li><b>Make a new shortcut.</b> Open Shortcuts, go to the <b>Shortcuts</b> tab and tap <b>+</b> at the top right.</li>
+    <li><b>Let the sticker start it.</b> Add a trigger and choose <b>NFC</b>. Tap the blue words <b>NFC Tag</b>, tap <b>Scan</b>, and hold the top edge of your iPhone against the sticker. Name it, for example “${ex}”, and tap <b>Done</b>. Leave <b>Automation</b> on and <b>Notify</b> off.<span class="sub gnote">Don’t see a trigger option? Use the <b>Automation</b> tab instead: tap <b>+</b>, choose <b>NFC</b>, scan the sticker, and pick <b>Run Immediately</b>. Then carry on with step 6.</span></li>
+    <li><b>Paste the code.</b> Tap <b>Add Action</b> (or the search bar at the bottom), search for <b>Text</b>, add it, and paste the sticker’s code into it.</li>
+    <li><b>Send it to Watto!</b> Search for <b>Run Shortcut</b> and add it under the Text. Tap the word <b>Shortcut</b> in it and pick <b>Watto Log</b>. If it shows <b>Input</b>, set that to <b>Text</b>.</li>
+    <li><b>Name it and save.</b> Tap the name at the top (it says “New Shortcut”), choose <b>Rename</b>, type something like “Watto ${ex}”, then tap <b>Done</b>.</li>
+    <li><b>Try it.</b> Hold the top of your iPhone to the sticker. You should see “Logged ${ex}”, and the sticker turns <b>Connected</b> in Watto!.</li>
+  </ol>
+  <h3 class="gh">On Android</h3>
+  <ol class="gsteps">
+    <li><b>Get NFC Tools.</b> Install the free <b>NFC Tools</b> app from Google Play.</li>
+    <li><b>Copy the sticker’s link.</b>${https?`<ul class="conn">${links}</ul>`:' It appears here when you open Watto! from its website.'}</li>
+    <li><b>Write it onto the sticker.</b> In NFC Tools, tap <b>Write</b> → <b>Add a record</b> → <b>URL</b>, paste the link and tap <b>OK</b>. Then tap <b>Write</b> and hold your phone to the sticker.</li>
+    <li><b>Try it.</b> Tap the sticker. Watto! opens and logs it.</li>
+  </ol></div>`;
+}
 
 const SHORTCUT_URL=/^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9]+$/.test(CFG.shortcutUrl||'')?CFG.shortcutUrl:'';
 const SC_ICON='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="2"/><path d="M11 8.5a5 5 0 0 1 0 7"/><path d="M14.5 6a8.5 8.5 0 0 1 0 12"/><path d="M18 3.5a12 12 0 0 1 0 17"/></svg>';
@@ -639,9 +674,8 @@ function shortcutCard(){
 function connectForm(k,id){
   const it=findItem(k,id);if(!it)return;
   dlg.innerHTML=`<form id="f-conn" novalidate><h2>Connect ${esc(it.name)}</h2>
-  <p class="code">Tag code <b>${esc(it.tag)}</b> <button type="button" class="btn ghost sm" data-act="copy" data-text="${esc(it.tag)}">Copy</button></p>${STEPS}${shortcutCard()}
-  ${/^https:/.test(location.href)?`<p class="code">Android link <button type="button" class="btn ghost sm" data-act="copy" data-text="${esc(location.origin+location.pathname+'?tap='+it.tag)}">Copy link</button></p>`:''}
-  <div class="frow"><button type="button" class="tog" data-act="conn-toggle" data-k="${k}" data-id="${esc(it.id)}" aria-pressed="${!!it.connected}">${it.connected?CHECK+'Connected':'Not yet'}</button><span class="spacer"></span><button type="button" class="btn" data-act="close">Done</button></div></form>`;
+  ${guide([{k,it}])}
+  <div class="frow"><span class="spacer"></span><button type="button" class="btn" data-act="close">Done</button></div></form>`;
   dlg.showModal();
 }
 
@@ -656,7 +690,7 @@ function Profile(){
   <div class="meter" aria-hidden="true">${seg}</div><div class="mlab"><span>Bottles ${bs.length}/2</span><span>Vitamins ${vs.length}/4</span></div>
   ${tags.length?`<ul class="tags">${tags.map(t=>`<li><i class="${t.c}"></i><div><b>${esc(t.it.name)}</b><br><code>${esc(t.it.tag)}</code></div>${tagState(t.k,t.it)}</li>`).join('')}</ul>`:''}
   <div class="drow"><button class="btn ghost" data-act="go" data-tab="water" ${bs.length>=2?'disabled':''}>+ Bottle</button><button class="btn ghost" data-act="go" data-tab="vitamins" ${vs.length>=4?'disabled':''}>+ Vitamin</button><button class="btn ghost" data-act="ob-again">Run setup again</button></div></section>
-  <section class="sec"><h2>Logging from your stickers</h2>${shortcutCard()}</section>
+  <section class="sec"><h2>Logging from your stickers</h2>${shortcutCard()}${tags.length?'<button class="btn ghost" data-act="guide">Show the setup steps</button>':''}</section>
   <section class="sec"><h2>Home screen widgets</h2><p class="sub">Install the free Scriptable app, paste the Watto! widget code into a new script, then add two Scriptable widgets with the parameter <b>water</b> and <b>vitamins</b>.</p>
   <div class="keyrow"><span class="sub">Your widget key</span>${Cloud.live()&&S.profile.key?`<code>${esc(S.profile.key)}</code><button class="btn ghost sm" data-act="copy" data-text="${esc(S.profile.key)}">Copy</button>`:'<span class="sub">Appears once Watto! is connected to the cloud.</span>'}</div></section>
   <section class="sec"><h2>Your account</h2>${acct()}</section>
@@ -746,6 +780,7 @@ const acts={
   'ob-sample':()=>{const nm=S.profile.name;S=makeSample();S.profile.name=nm;S.demo=true;save();tab='home';render();window.scrollTo(0,0)},
   'ob-again':()=>{S.profile.onboarded=false;obStep=0;save();Cloud.write(()=>Cloud.db.from('profiles').update({onboarded:false}).eq('id',Cloud.uid));render();window.scrollTo(0,0)},
   connect:b=>connectForm(b.dataset.k,b.dataset.id),
+  guide:()=>{const its=[...Water.list().map(it=>({k:'bottle',it})),...Vits.list().map(it=>({k:'vit',it}))];dlg.innerHTML=`<form id="f-guide" novalidate><h2>Connect your stickers</h2>${guide(its)}<div class="frow"><span class="spacer"></span><button type="button" class="btn" data-act="close">Done</button></div></form>`;dlg.showModal()},
   'conn-toggle':b=>{const it=findItem(b.dataset.k,b.dataset.id);if(!it)return;it.connected=!it.connected;save();Cloud.write(()=>Cloud.db.from(b.dataset.k==='bottle'?'bottles':'vitamins').update({connected:it.connected}).eq('id',it.id),()=>{it.connected=!it.connected});if(b.closest('dialog')){b.setAttribute('aria-pressed',String(it.connected));b.innerHTML=it.connected?CHECK+'Connected':'Not yet'}render()},
   'add-bottle':()=>bottleForm(null),
   'edit-bottle':b=>bottleForm(b.dataset.id),
